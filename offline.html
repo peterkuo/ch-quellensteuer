@@ -1,0 +1,1677 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="CH Quellensteuer Estimator — compare Swiss withholding tax across ZH, GE, ZG, BS, BE, and VD, tariff codes A/B/C/H, and check the CHF 120,000 mandatory NOV threshold offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="CH Quellensteuer Estimator">
+  <meta property="og:description" content="Compare Swiss Quellensteuer across 6 major cantons (ZH, GE, ZG, BS, BE, VD), tariff codes A/B/C/H, and check the CHF 120k NOV mandatory filing threshold.">
+  <title>CH Quellensteuer Estimator</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #252f28;
+  --muted: #5b665e;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --warn: #9a5b13;
+  --warn-soft: #fbf2e1;
+  --danger: #a63429;
+  --danger-soft: #faeae8;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active:not(:disabled) { filter: brightness(0.92) }
+button:disabled { opacity: 0.42; cursor: not-allowed }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card { gap: 10px }
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-status="near"] { background: var(--warn-soft); color: var(--warn) }
+.status-pill[data-status="mandatory"] { background: var(--danger-soft); color: var(--danger) }
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#qstAnnualValue {
+  font-size: clamp(2rem, 6.6vw, 2.8rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-metrics {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sub-metric {
+  font-size: 0.94rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sub-badge {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.nov-box {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.nov-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.88rem;
+}
+
+.nov-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  overflow: hidden;
+}
+
+.nov-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.16s ease, background-color 0.16s ease;
+}
+
+.nov-fill[data-status="near"] { background: var(--warn) }
+.nov-fill[data-status="mandatory"] { background: var(--danger) }
+
+/* 120k reference marker at 66.7% of 180k visual scale */
+.nov-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 66.67%;
+  width: 2px;
+  background: var(--ink);
+  opacity: 0.45;
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.84rem }
+.accent-text { color: var(--accent) }
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.canton-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.tariff-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.seg-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 4px;
+  min-height: 52px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.seg-btn strong {
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.seg-btn small {
+  font-size: 0.7rem;
+  color: var(--muted);
+  line-height: 1.2;
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.seg-btn[aria-pressed="true"] small {
+  color: #e6eee9;
+}
+
+.inline-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pill-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pill-sm {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+}
+
+.pill-wide {
+  flex: 1 1 0;
+  min-width: 52px;
+}
+
+.pill-sm[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.num-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 48px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--soft);
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.chart-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chart-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#cantonSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: pointer;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+}
+
+.bd-cell span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.bd-cell strong {
+  font-size: 0.92rem;
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .canton-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .tariff-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .inline-options { grid-template-columns: 1fr }
+  .num-grid { grid-template-columns: 1fr }
+  .breakdown-grid { grid-template-columns: 1fr }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">CH Quellensteuer Estimator</strong>
+          <span class="region-badge" data-text="regionBadge">CH Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Estimated Quellensteuer</span>
+        <span id="novPill" class="status-pill" data-status="below">Below CHF 120k</span>
+      </div>
+      <div class="hero-metric">
+        <output id="qstAnnualValue" dir="ltr">CHF 0</output>
+        <div class="sub-metrics" dir="ltr">
+          <span id="qstMonthlyValue" class="sub-metric">CHF 0 / mo</span>
+          <span id="qstRateValue" class="sub-badge">0.0% · ZH · A0N</span>
+        </div>
+      </div>
+      <div class="nov-box">
+        <div class="nov-head">
+          <span class="muted" data-text="novThresholdLabel">CHF 120'000 NOV threshold check</span>
+          <strong id="novStatusText" class="num" dir="ltr">CHF 24'000</strong>
+        </div>
+        <div class="nov-track" aria-hidden="true">
+          <div id="novBarFill" class="nov-fill"></div>
+          <div class="nov-mark"></div>
+        </div>
+        <div id="novAnnualizedNote" class="muted num"></div>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="cantonLabel">Canton of residence (or work if non-resident)</span>
+        <div class="canton-grid" role="group">
+          <button type="button" class="seg-btn" data-canton="ZG"><strong>ZG</strong><small>Zug</small></button>
+          <button type="button" class="seg-btn" data-canton="ZH"><strong>ZH</strong><small id="cantonNameZH">Zürich</small></button>
+          <button type="button" class="seg-btn" data-canton="BS"><strong>BS</strong><small>Basel-Stadt</small></button>
+          <button type="button" class="seg-btn" data-canton="GE"><strong>GE</strong><small id="cantonNameGE">Genève</small></button>
+          <button type="button" class="seg-btn" data-canton="VD"><strong>VD</strong><small id="cantonNameVD">Vaud</small></button>
+          <button type="button" class="seg-btn" data-canton="BE"><strong>BE</strong><small>Bern</small></button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="tariffLabel">Tariff code</span>
+        <div class="tariff-grid" role="group">
+          <button type="button" class="seg-btn" data-tariff="A">
+            <strong data-text="tariffA">A · Single</strong>
+            <small data-text="tariffASub">No children</small>
+          </button>
+          <button type="button" class="seg-btn" data-tariff="B">
+            <strong data-text="tariffB">B · Married (1x)</strong>
+            <small data-text="tariffBSub">Sole earner</small>
+          </button>
+          <button type="button" class="seg-btn" data-tariff="C">
+            <strong data-text="tariffC">C · Married (2x)</strong>
+            <small data-text="tariffCSub">Dual earner</small>
+          </button>
+          <button type="button" class="seg-btn" data-tariff="H">
+            <strong data-text="tariffH">H · Single Parent</strong>
+            <small data-text="tariffHSub">With child(ren)</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="inline-options">
+        <div class="field">
+          <span class="label" data-text="childrenLabel">Children</span>
+          <div class="pill-row" role="group">
+            <button type="button" class="pill-sm" data-children="0">0</button>
+            <button type="button" class="pill-sm" data-children="1">1</button>
+            <button type="button" class="pill-sm" data-children="2">2</button>
+            <button type="button" class="pill-sm" data-children="3">3+</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label" data-text="churchLabel">Church tax</span>
+          <div class="pill-row" role="group">
+            <button type="button" class="pill-sm pill-wide" data-church="false" data-text="churchNo">N · None</button>
+            <button type="button" class="pill-sm pill-wide" data-church="true" data-text="churchYes">Y · Member</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="grossInput" class="label" data-text="grossLabel">Gross salary in CH (CHF)</label>
+          <div class="stepper">
+            <button id="grossDown" type="button" aria-label="-5000">−5k</button>
+            <input id="grossInput" type="number" inputmode="numeric" min="12000" max="500000" step="1000" value="96000">
+            <button id="grossUp" type="button" aria-label="+5000">+5k</button>
+          </div>
+          <input id="grossRange" type="range" min="24000" max="240000" step="1000" value="96000" aria-label="Gross salary slider">
+          <small id="grossEquiv" class="muted num"></small>
+        </div>
+
+        <div class="field">
+          <span class="label" data-text="monthsLabel">Months in CH</span>
+          <div class="pill-row months-row" role="group">
+            <button type="button" class="pill-sm pill-wide" data-months="12">12</button>
+            <button type="button" class="pill-sm pill-wide" data-months="9">9</button>
+            <button type="button" class="pill-sm pill-wide" data-months="6">6</button>
+            <button type="button" class="pill-sm pill-wide" data-months="3">3</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">6-Canton Comparison</h2>
+        <span id="chartSubtitle" class="muted num">Sorted lowest to highest (A0N)</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="cantonSvg" viewBox="0 0 640 232" role="img" aria-label="Canton Quellensteuer comparison chart"></svg>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdAnnualized">Annualized gross</span>
+          <strong id="bdAnnualized" class="num" dir="ltr">CHF 0</strong>
+        </div>
+        <div class="bd-cell">
+          <span id="bdLowestLabel" data-text="bdLowest">Lowest (ZG)</span>
+          <strong id="bdLowest" class="num accent-text" dir="ltr">CHF 0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdDeltaSelected">Save vs lowest</span>
+          <strong id="bdDelta" class="num" dir="ltr">CHF 0</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="shareBtn" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>
+          <span data-text="shareBtn">Share result</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Country &amp; Official Basis (CH)</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="tariffGuideHeading">Tariff Codes (A / B / C / H)</h3>
+      <p data-text="tariffGuideText"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="novGuideHeading">CHF 120,000 Mandatory NOV &amp; March 31 Deadline</h3>
+      <p data-text="novGuideText"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ch-quellensteuer&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Switzerland-specific app: UI supports German (de) + English (en).
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "CH Quellensteuer Estimator",
+    "regionBadge": "CH Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Rules",
+    "close": "Close",
+    "heroLabel": "Estimated Quellensteuer",
+    "perMonthUnit": "/ mo",
+    "effRateLabel": "eff. rate",
+    "tariffTagPrefix": "Tariff",
+    "novBelow": "Below CHF 120k",
+    "novNear": "Near CHF 120k NOV",
+    "novMandatory": "NOV Mandatory (≥ 120k)",
+    "novThresholdLabel": "CHF 120'000 NOV threshold check",
+    "novHeadroomLeft": "CHF {amt} below mandatory filing",
+    "novOverBy": "Mandatory ordinary tax return (+CHF {amt} above 120k)",
+    "novExact": "At CHF 120'000 mandatory ordinary filing limit",
+    "novAnnualizedNote": "Annualized ({m} mo): CHF {ann}/yr",
+    "cantonLabel": "Canton of residence (or work if non-resident)",
+    "tariffLabel": "Tariff code",
+    "tariffA": "A · Single",
+    "tariffB": "B · Married (1x)",
+    "tariffC": "C · Married (2x)",
+    "tariffH": "H · Single Parent",
+    "tariffASub": "No children",
+    "tariffBSub": "Sole earner",
+    "tariffCSub": "Dual earner",
+    "tariffHSub": "With child(ren)",
+    "childrenLabel": "Children",
+    "churchLabel": "Church tax",
+    "churchNo": "N · None",
+    "churchYes": "Y · Member",
+    "grossLabel": "Gross salary in CH (CHF)",
+    "monthsLabel": "Months in CH",
+    "monthsUnit": "mo",
+    "grossEquiv": "≈ CHF {monthly} / mo · Annualized CHF {ann}",
+    "chartTitle": "6-Canton Comparison",
+    "chartSubtitle": "Sorted lowest to highest ({code})",
+    "bdAnnualized": "Annualized gross",
+    "bdLowest": "Lowest ({canton})",
+    "bdDeltaSelected": "Save vs lowest",
+    "bdExtraVsLowest": "+CHF {amt} vs {canton}",
+    "bdIsLowest": "Lowest of 6",
+    "shareBtn": "Share result",
+    "reset": "Reset",
+    "copied": "Comparison copied to clipboard.",
+    "copyFallback": "Share cancelled or unavailable. Copy directly from screen.",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only (CH 2025–2026 model). Not official tax, legal, or financial advice.",
+    "regionHeading": "Applicable Country & Official Basis (CH)",
+    "regionNotice": "Built exclusively for Switzerland (CH) Quellensteuer withholding comparison across ZH, GE, ZG, BS, BE, and VD. Rates reflect representative 2025–2026 ESTV/cantonal tariff models and the federal CHF 120,000 mandatory subsequent ordinary assessment (NOV, Art. 89 DBG) threshold. For local estimation only — not official tax, legal, or financial advice. Confirm exact monthly deduction with your employer or cantonal tax office.",
+    "tariffGuideHeading": "Tariff Codes (A / B / C / H)",
+    "tariffGuideText": "A: single without children · B: married sole earner · C: married dual earners · H: single parent living with dependent child(ren). Trailing digit (0–3+) is dependent children; N/Y indicates church tax (Geneva does not levy mandatory church tax via Quellensteuer).",
+    "novGuideHeading": "CHF 120,000 Mandatory NOV & March 31 Deadline",
+    "novGuideText": "Residents earning CHF 120,000+ annualized gross employment income must file an ordinary Swiss tax return (NOV); withheld Quellensteuer is credited interest-free. Below CHF 120,000, a voluntary NOV application (e.g., to claim Pillar 3a or commuting deductions) must generally be submitted by March 31 of the following year.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "shareTitle": "CH Quellensteuer Estimator",
+    "summaryTemplate": "CH Quellensteuer ({canton} · {code})\nGross: CHF {gross} ({months} mo, annualized CHF {ann})\nEst. Quellensteuer: CHF {tax} ({rate}% · CHF {monthly}/mo)\nNOV 120k check: {nov}\nLowest of 6 cantons: {lowestCanton} (CHF {lowestTax})"
+  },
+  "de": {
+    "name": "Deutsch",
+    "appTitle": "CH Quellensteuer-Rechner",
+    "regionBadge": "Nur CH",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe & Regeln",
+    "close": "Schliessen",
+    "heroLabel": "Geschätzte Quellensteuer",
+    "perMonthUnit": "/ Mt.",
+    "effRateLabel": "eff. Satz",
+    "tariffTagPrefix": "Tarif",
+    "novBelow": "Unter CHF 120'000",
+    "novNear": "Nahe 120k-NOV-Grenze",
+    "novMandatory": "NOV-Pflicht (≥ 120k)",
+    "novThresholdLabel": "Prüfung CHF 120'000 NOV-Grenze",
+    "novHeadroomLeft": "Noch CHF {amt} bis zur ordentlichen Steuerpflicht",
+    "novOverBy": "Obligatorische NOV (+CHF {amt} über 120k)",
+    "novExact": "Genau an der CHF 120'000 NOV-Pflichtgrenze",
+    "novAnnualizedNote": "Hochgerechnet ({m} Mt.): CHF {ann}/Jahr",
+    "cantonLabel": "Wohnkanton (bzw. Arbeitskanton ohne CH-Wohnsitz)",
+    "tariffLabel": "Tarifcode",
+    "tariffA": "A · Ledig",
+    "tariffB": "B · Verh. (1x)",
+    "tariffC": "C · Verh. (2x)",
+    "tariffH": "H · Alleinerz.",
+    "tariffASub": "Ohne Kinder",
+    "tariffBSub": "Alleinverdiener",
+    "tariffCSub": "Doppelverdiener",
+    "tariffHSub": "Mit Kind(ern)",
+    "childrenLabel": "Kinder",
+    "churchLabel": "Kirchensteuer",
+    "churchNo": "N · Nein",
+    "churchYes": "Y · Ja",
+    "grossLabel": "Bruttolohn in der CH (CHF)",
+    "monthsLabel": "Monate in CH",
+    "monthsUnit": "Mt.",
+    "grossEquiv": "≈ CHF {monthly} / Mt. · Hochgerechnet CHF {ann}",
+    "chartTitle": "6-Kantone-Vergleich",
+    "chartSubtitle": "Aufsteigend sortiert ({code})",
+    "bdAnnualized": "Hochgerechnet/Jahr",
+    "bdLowest": "Günstigster ({canton})",
+    "bdDeltaSelected": "Differenz zu Bestwert",
+    "bdExtraVsLowest": "+CHF {amt} vs. {canton}",
+    "bdIsLowest": "Günstigster von 6",
+    "shareBtn": "Ergebnis teilen",
+    "reset": "Zurücksetzen",
+    "copied": "Vergleich in die Zwischenablage kopiert.",
+    "copyFallback": "Teilen abgebrochen oder nicht verfügbar. Bitte direkt kopieren.",
+    "resetDone": "Eingaben zurückgesetzt.",
+    "undo": "Rückgängig",
+    "disclaimerShort": "Nur lokale Richtwert-Schätzung (CH-Modell 2025–2026). Keine offizielle Steuer-, Rechts- oder Finanzberatung.",
+    "regionHeading": "Geltungsbereich & Grundlagen (CH)",
+    "regionNotice": "Ausschliesslich für den Quellensteuer-Vergleich in der Schweiz (CH: ZH, GE, ZG, BS, BE, VD) konzipiert. Die Werte basieren auf repräsentativen ESTV-/Kantonal-Tarifmodellen 2025–2026 sowie der eidgenössischen CHF 120'000-Grenze für die nachträgliche ordentliche Veranlagung (NOV, Art. 89 DBG). Nur zur lokalen Orientierung — keine offizielle Steuer-, Rechts- oder Finanzberatung.",
+    "tariffGuideHeading": "Tarifcodes (A / B / C / H)",
+    "tariffGuideText": "A: Alleinstehende ohne Kinder · B: Verheiratete Alleinverdiener · C: Verheiratete Doppelverdiener · H: Alleinerziehende mit Kind(ern). Die Ziffer (0–3+) steht für Kinderabzüge; N/Y steht für Kirchensteuer (Genf erhebt keine obligatorische Kirchensteuer über die Quellensteuer).",
+    "novGuideHeading": "CHF 120'000 NOV-Pflicht & Frist 31. März",
+    "novGuideText": "Bei Wohnsitz in der Schweiz und einem hochgerechneten Bruttoeinkommen ab CHF 120'000 pro Jahr besteht Pflicht zur nachträglichen ordentlichen Veranlagung (NOV); die Quellensteuer wird zinslos angerechnet. Unter CHF 120'000 läuft die Frist für einen freiwilligen NOV-Antrag (z. B. Säule 3a) meist am 31. März des Folgejahres ab.",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "moreAppsAria": "Weitere Apps von TaiOne (öffnet in einem neuen Tab)",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "shareTitle": "CH Quellensteuer-Rechner",
+    "summaryTemplate": "CH Quellensteuer ({canton} · {code})\nBrutto: CHF {gross} ({months} Mt., hochgerechnet CHF {ann})\nGesch. Quellensteuer: CHF {tax} ({rate}% · CHF {monthly}/Mt.)\nNOV 120k Prüfung: {nov}\nGünstigster von 6 Kantonen: {lowestCanton} (CHF {lowestTax})"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Swiss Quellensteuer (Withholding Tax) 2025-2026 Estimation Model
+// Covers 6 major cantons (ZH, GE, ZG, BS, BE, VD), tariff codes (A, B, C, H),
+// children (0-3+), church tax (N/Y), and the federal CHF 120,000 NOV threshold (Art. 89 DBG).
+
+const NOV_THRESHOLD = 120000;
+const NOV_NEAR_THRESHOLD = 105000;
+
+const CANTON_LIST = ['ZG', 'ZH', 'BS', 'GE', 'VD', 'BE'];
+const TARIFF_LIST = ['A', 'B', 'C', 'H'];
+
+const ANCHOR_GROSS = [0, 24000, 36000, 48000, 60000, 72000, 96000, 120000, 150000, 200000, 300000];
+
+// Representative 2025-2026 ESTV / cantonal effective rates (%) for Tariff A0N (single, no children, no church tax).
+const CANTONS = {
+  ZG: {
+    code: 'ZG',
+    nameEn: 'Zug',
+    nameDe: 'Zug',
+    churchRateMultiplier: 0.075,
+    a0nRates: [0, 0.4, 1.2, 2.2, 2.9, 3.5, 4.5, 6.0, 7.8, 10.2, 13.5]
+  },
+  ZH: {
+    code: 'ZH',
+    nameEn: 'Zurich',
+    nameDe: 'Zürich',
+    churchRateMultiplier: 0.085,
+    a0nRates: [0, 0.6, 2.2, 4.0, 5.5, 7.2, 8.8, 11.2, 13.6, 16.8, 21.0]
+  },
+  BS: {
+    code: 'BS',
+    nameEn: 'Basel-Stadt',
+    nameDe: 'Basel-Stadt',
+    churchRateMultiplier: 0.08,
+    a0nRates: [0, 0.8, 2.6, 4.6, 6.2, 7.5, 10.5, 13.0, 15.6, 18.8, 22.8]
+  },
+  GE: {
+    code: 'GE',
+    nameEn: 'Geneva',
+    nameDe: 'Genf',
+    // Geneva does not levy mandatory church tax through Quellensteuer withholding.
+    churchRateMultiplier: 0,
+    a0nRates: [0, 0.5, 2.3, 4.8, 6.8, 8.5, 12.8, 16.0, 19.5, 23.5, 28.0]
+  },
+  VD: {
+    code: 'VD',
+    nameEn: 'Vaud',
+    nameDe: 'Waadt',
+    churchRateMultiplier: 0.06,
+    a0nRates: [0, 0.8, 2.8, 5.0, 7.0, 8.8, 13.2, 16.4, 19.2, 22.6, 26.5]
+  },
+  BE: {
+    code: 'BE',
+    nameEn: 'Bern',
+    nameDe: 'Bern',
+    churchRateMultiplier: 0.095,
+    a0nRates: [0, 1.0, 3.3, 5.8, 7.8, 9.6, 14.2, 17.8, 20.6, 24.0, 27.8]
+  }
+};
+
+function clamp(n, min, max) {
+  return Math.min(max, Math.max(min, n));
+}
+
+function normalizeConfig(raw = {}) {
+  const canton = CANTON_LIST.includes(raw.canton) ? raw.canton : 'ZH';
+  const tariff = TARIFF_LIST.includes(raw.tariff) ? raw.tariff : 'A';
+  let children = Number.isFinite(Number(raw.children)) ? clamp(Math.round(Number(raw.children)), 0, 3) : 0;
+  if (tariff === 'A') children = 0;
+  else if (tariff === 'H') children = Math.max(1, children);
+  const church = Boolean(raw.church);
+  const grossChf = Number.isFinite(Number(raw.grossChf))
+    ? clamp(Math.round(Number(raw.grossChf)), 12000, 500000)
+    : 96000;
+  const monthsInCH = Number.isFinite(Number(raw.monthsInCH))
+    ? clamp(Math.round(Number(raw.monthsInCH)), 1, 12)
+    : 12;
+
+  return {
+    canton,
+    tariff,
+    children,
+    church,
+    grossChf,
+    monthsInCH
+  };
+}
+
+function tariffCodeOf(config) {
+  const cfg = normalizeConfig(config);
+  const suffix = cfg.church ? 'Y' : 'N';
+  return `${cfg.tariff}${cfg.children}${suffix}`;
+}
+
+function interpolateRate(anchors, rates, gross) {
+  if (gross <= anchors[0]) return rates[0];
+  const last = anchors.length - 1;
+  if (gross >= anchors[last]) {
+    const slope = (rates[last] - rates[last - 1]) / (anchors[last] - anchors[last - 1]);
+    return Math.min(36, rates[last] + slope * (gross - anchors[last]) * 0.65);
+  }
+  for (let i = 1; i < anchors.length; i++) {
+    if (gross <= anchors[i]) {
+      const span = anchors[i] - anchors[i - 1];
+      const t = (gross - anchors[i - 1]) / span;
+      return rates[i - 1] + t * (rates[i] - rates[i - 1]);
+    }
+  }
+  return rates[last];
+}
+
+function evaluateCanton(cantonCode, rawConfig = {}) {
+  const cfg = normalizeConfig({ ...rawConfig, canton: cantonCode });
+  const info = CANTONS[cfg.canton];
+  const annualizedGross = Math.round((cfg.grossChf * 12) / cfg.monthsInCH);
+
+  // Base A0N effective rate is determined by the annualized salary level.
+  const baseA0N = interpolateRate(ANCHOR_GROSS, info.a0nRates, annualizedGross);
+
+  let rate = baseA0N;
+  if (cfg.tariff === 'B') {
+    // Married sole earner: household splitting & married deduction relief.
+    rate = Math.max(0, baseA0N * 0.62 - 0.9);
+  } else if (cfg.tariff === 'C') {
+    // Married dual earner: assumed partner income lifts progression at higher salaries.
+    const cFactor = 0.90 + 0.14 * clamp((annualizedGross - 60000) / 140000, 0, 1);
+    rate = Math.max(0, baseA0N * cFactor);
+  } else if (cfg.tariff === 'H') {
+    // Single parent with dependent children in household.
+    rate = Math.max(0, baseA0N * 0.60 - 1.1);
+  }
+
+  // Child allowance reduction (applicable to B, C, H).
+  if (cfg.children > 0 && cfg.tariff !== 'A') {
+    const perChild = cfg.tariff === 'C' ? 1.05 : 1.35;
+    rate = Math.max(0, rate - cfg.children * perChild);
+  }
+
+  // Church tax surcharge (Y), when applicable in the canton and base tax > 0.
+  if (cfg.church && info.churchRateMultiplier > 0 && rate > 0) {
+    rate = rate * (1 + info.churchRateMultiplier) + 0.25;
+  }
+
+  const effectiveRate = Math.round(rate * 100) / 100;
+  const taxForPeriod = Math.round((cfg.grossChf * effectiveRate) / 100);
+  const taxAnnualized = Math.round((annualizedGross * effectiveRate) / 100);
+  const taxMonthly = Math.round(taxForPeriod / cfg.monthsInCH);
+
+  const novMandatory = annualizedGross >= NOV_THRESHOLD;
+  const novHeadroom = NOV_THRESHOLD - annualizedGross;
+  const novStatus = novMandatory
+    ? 'mandatory'
+    : annualizedGross >= NOV_NEAR_THRESHOLD
+      ? 'near'
+      : 'below';
+
+  return {
+    canton: cfg.canton,
+    nameEn: info.nameEn,
+    nameDe: info.nameDe,
+    tariffCode: tariffCodeOf(cfg),
+    grossChf: cfg.grossChf,
+    monthsInCH: cfg.monthsInCH,
+    annualizedGross,
+    effectiveRate,
+    taxForPeriod,
+    taxAnnualized,
+    taxMonthly,
+    netForPeriod: cfg.grossChf - taxForPeriod,
+    novMandatory,
+    novStatus,
+    novHeadroom
+  };
+}
+
+function compareCantons(rawConfig = {}) {
+  const cfg = normalizeConfig(rawConfig);
+  const all = CANTON_LIST.map(code => evaluateCanton(code, cfg))
+    .sort((a, b) => a.taxForPeriod - b.taxForPeriod || a.canton.localeCompare(b.canton));
+  const selected = all.find(item => item.canton === cfg.canton) || all[0];
+  const lowest = all[0];
+  const highest = all[all.length - 1];
+
+  return {
+    config: cfg,
+    tariffCode: tariffCodeOf(cfg),
+    selected,
+    all,
+    lowest,
+    highest,
+    annualizedGross: selected.annualizedGross,
+    novMandatory: selected.novMandatory,
+    novStatus: selected.novStatus,
+    novHeadroom: selected.novHeadroom
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    NOV_THRESHOLD,
+    NOV_NEAR_THRESHOLD,
+    CANTON_LIST,
+    TARIFF_LIST,
+    CANTONS,
+    normalizeConfig,
+    tariffCodeOf,
+    evaluateCanton,
+    compareCantons
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'ch-quellensteuer.language';
+const stateKey = 'ch-quellensteuer.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  canton: 'ZH',
+  tariff: 'A',
+  children: 0,
+  church: false,
+  grossChf: 96000,
+  monthsInCH: 12
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatChfNum(amount) {
+  const n = Math.round(Math.abs(amount));
+  const str = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "'");
+  return amount < 0 ? '−' + str : str;
+}
+
+function formatChf(amount) {
+  return (amount < 0 ? '−CHF ' : 'CHF ') + formatChfNum(Math.abs(amount));
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  el('cantonNameZH').textContent = code === 'de' ? 'Zürich' : 'Zurich';
+  el('cantonNameGE').textContent = code === 'de' ? 'Genf' : 'Geneva';
+  el('cantonNameVD').textContent = code === 'de' ? 'Waadt' : 'Vaud';
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'ch-quellensteuer', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(storageKey, choice);
+    else localStorage.removeItem(storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderChart(comparison) {
+  const svg = el('cantonSvg');
+  if (!svg) return;
+  const W = 640;
+  const H = 232;
+  const pad = { top: 14, right: 118, bottom: 14, left: 108 };
+  const plotW = W - pad.left - pad.right;
+  const rows = comparison.all;
+  const rowH = (H - pad.top - pad.bottom) / rows.length;
+  const maxTax = Math.max(1000, ...rows.map(r => r.taxForPeriod));
+  const code = currentLang();
+  const nodes = [];
+
+  rows.forEach((item, idx) => {
+    const yCenter = pad.top + rowH * (idx + 0.5);
+    const barH = Math.min(22, rowH * 0.62);
+    const barY = yCenter - barH / 2;
+    const isActive = item.canton === comparison.config.canton;
+    const barW = Math.max(4, (item.taxForPeriod / maxTax) * plotW);
+
+    const group = svgEl('g', {
+      'data-pick-canton': item.canton,
+      role: 'button',
+      tabindex: '0',
+      'aria-label': item.canton + ' ' + formatChf(item.taxForPeriod)
+    });
+
+    if (isActive) {
+      group.append(svgEl('rect', {
+        x: 6, y: yCenter - rowH * 0.44, width: W - 12, height: rowH * 0.88,
+        rx: 8, fill: '#e6eee9'
+      }));
+    }
+
+    const cantonLabel = item.canton + ' · ' + (code === 'de' ? item.nameDe : item.nameEn);
+    group.append(svgEl('text', {
+      x: pad.left - 10, y: yCenter + 4,
+      'text-anchor': 'end',
+      fill: isActive ? '#252f28' : '#5b665e',
+      'font-size': 12,
+      'font-weight': isActive ? 700 : 500
+    }, cantonLabel));
+
+    group.append(svgEl('rect', {
+      x: pad.left, y: barY, width: plotW, height: barH,
+      rx: 5, fill: isActive ? '#d8e3dc' : '#ebe8dd'
+    }));
+
+    group.append(svgEl('rect', {
+      x: pad.left, y: barY, width: barW, height: barH,
+      rx: 5, fill: isActive ? '#2f5746' : '#96a199'
+    }));
+
+    const valueText = formatChf(item.taxForPeriod) + ' (' + item.effectiveRate.toFixed(1) + '%)';
+    group.append(svgEl('text', {
+      x: pad.left + plotW + 10, y: yCenter + 4,
+      'text-anchor': 'start',
+      fill: isActive ? '#2f5746' : '#252f28',
+      'font-size': 11.5,
+      'font-weight': isActive ? 700 : 500
+    }, valueText));
+
+    nodes.push(group);
+  });
+
+  svg.replaceChildren(...nodes);
+}
+
+function novMessageText(result, t) {
+  if (result.novHeadroom === 0) return t.novExact;
+  if (result.novHeadroom > 0) return t.novHeadroomLeft.replace('{amt}', formatChfNum(result.novHeadroom));
+  return t.novOverBy.replace('{amt}', formatChfNum(Math.abs(result.novHeadroom)));
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const result = compareCantons(state);
+  state = result.config;
+  const sel = result.selected;
+
+  // Hero card
+  const pill = el('novPill');
+  const pillMap = {
+    below: t.novBelow,
+    near: t.novNear,
+    mandatory: t.novMandatory
+  };
+  pill.dataset.status = result.novStatus;
+  pill.textContent = pillMap[result.novStatus];
+
+  el('qstAnnualValue').textContent = formatChf(sel.taxForPeriod);
+  el('qstMonthlyValue').textContent = formatChf(sel.taxMonthly) + ' ' + t.perMonthUnit;
+  el('qstRateValue').textContent = `${sel.effectiveRate.toFixed(1)}% · ${sel.canton} · ${result.tariffCode}`;
+
+  el('novStatusText').textContent = novMessageText(result, t);
+  const fill = el('novBarFill');
+  fill.dataset.status = result.novStatus;
+  const pct = Math.min(100, Math.max(2, (result.annualizedGross / 180000) * 100));
+  fill.style.width = pct.toFixed(1) + '%';
+  el('novAnnualizedNote').textContent = t.novAnnualizedNote
+    .replace('{m}', String(state.monthsInCH))
+    .replace('{ann}', formatChfNum(result.annualizedGross));
+
+  // Canton & Tariff segmented states
+  for (const btn of document.querySelectorAll('[data-canton]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.canton === state.canton));
+  }
+  for (const btn of document.querySelectorAll('[data-tariff]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.tariff === state.tariff));
+  }
+  for (const btn of document.querySelectorAll('[data-children]')) {
+    const c = Number(btn.dataset.children);
+    btn.setAttribute('aria-pressed', String(c === state.children));
+    btn.disabled = (state.tariff === 'A' && c > 0) || (state.tariff === 'H' && c === 0);
+  }
+  for (const btn of document.querySelectorAll('[data-church]')) {
+    const ch = btn.dataset.church === 'true';
+    btn.setAttribute('aria-pressed', String(ch === state.church));
+  }
+  for (const btn of document.querySelectorAll('[data-months]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.months) === state.monthsInCH));
+  }
+
+  // Numeric inputs sync
+  const grossInput = el('grossInput');
+  if (document.activeElement !== grossInput) grossInput.value = String(state.grossChf);
+  el('grossRange').value = String(Math.min(240000, Math.max(24000, state.grossChf)));
+  el('grossEquiv').textContent = t.grossEquiv
+    .replace('{monthly}', formatChfNum(Math.round(state.grossChf / state.monthsInCH)))
+    .replace('{ann}', formatChfNum(result.annualizedGross));
+
+  // Chart & breakdown
+  el('chartSubtitle').textContent = t.chartSubtitle.replace('{code}', result.tariffCode);
+  el('bdAnnualized').textContent = formatChf(result.annualizedGross);
+  el('bdLowestLabel').textContent = t.bdLowest.replace('{canton}', result.lowest.canton);
+  el('bdLowest').textContent = formatChf(result.lowest.taxForPeriod);
+
+  const delta = sel.taxForPeriod - result.lowest.taxForPeriod;
+  el('bdDelta').textContent = delta <= 0
+    ? t.bdIsLowest
+    : t.bdExtraVsLowest.replace('{amt}', formatChfNum(delta)).replace('{canton}', result.lowest.canton);
+
+  renderChart(result);
+}
+
+// Event wiring
+for (const btn of document.querySelectorAll('[data-canton]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, canton: btn.dataset.canton });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-tariff]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, tariff: btn.dataset.tariff });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-children]')) {
+  btn.onclick = () => {
+    if (btn.disabled) return;
+    state = normalizeConfig({ ...state, children: Number(btn.dataset.children) });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-church]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, church: btn.dataset.church === 'true' });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-months]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, monthsInCH: Number(btn.dataset.months) });
+    saveState();
+    render();
+  };
+}
+
+function updateGross(next) {
+  state = normalizeConfig({ ...state, grossChf: next });
+  saveState();
+  render();
+}
+
+el('grossDown').onclick = () => updateGross(state.grossChf - 5000);
+el('grossUp').onclick = () => updateGross(state.grossChf + 5000);
+el('grossInput').oninput = () => {
+  const v = Number(el('grossInput').value);
+  if (Number.isFinite(v) && v >= 12000) updateGross(v);
+};
+el('grossInput').onblur = () => { el('grossInput').value = String(state.grossChf); };
+el('grossRange').oninput = () => updateGross(Number(el('grossRange').value));
+
+// Click a canton bar directly in the SVG chart
+el('cantonSvg').addEventListener('click', event => {
+  const target = event.target?.closest?.('[data-pick-canton]');
+  const code = target?.getAttribute?.('data-pick-canton');
+  if (code) {
+    state = normalizeConfig({ ...state, canton: code });
+    saveState();
+    render();
+  }
+});
+
+el('cantonSvg').addEventListener('keydown', event => {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  const target = event.target?.closest?.('[data-pick-canton]');
+  const code = target?.getAttribute?.('data-pick-canton');
+  if (code) {
+    event.preventDefault();
+    state = normalizeConfig({ ...state, canton: code });
+    saveState();
+    render();
+  }
+});
+
+el('shareBtn').onclick = async () => {
+  const code = currentLang();
+  const t = messages[code];
+  const res = compareCantons(state);
+  const sel = res.selected;
+  const novDesc = res.novMandatory ? t.novMandatory : novMessageText(res, t);
+  const text = t.summaryTemplate
+    .replace('{canton}', sel.canton)
+    .replace('{code}', res.tariffCode)
+    .replace('{gross}', formatChfNum(state.grossChf))
+    .replace('{months}', String(state.monthsInCH))
+    .replace('{ann}', formatChfNum(res.annualizedGross))
+    .replace('{tax}', formatChfNum(sel.taxForPeriod))
+    .replace('{rate}', sel.effectiveRate.toFixed(1))
+    .replace('{monthly}', formatChfNum(sel.taxMonthly))
+    .replace('{nov}', novDesc)
+    .replace('{lowestCanton}', res.lowest.canton)
+    .replace('{lowestTax}', formatChfNum(res.lowest.taxForPeriod));
+
+  if (navigator.share && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: t.shareTitle, text });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copied);
+    } else {
+      showToast(t.copyFallback);
+    }
+  } catch {
+    showToast(t.copyFallback);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+// Global keyboard shortcut '?' to open Help when not typing in an input
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+// Global error boundary fallback
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+</body>
+</html>
