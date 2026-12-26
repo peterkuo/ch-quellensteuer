@@ -45,3 +45,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs ch-quellensteuer
 ## 已知限制與下一步
 - 本試算採用各邦代表性累進稅率曲線，非逐元（per-CHF bracket）完整 ESTV 原始表，實際每月扣繳額以雇主薪資單與各邦稅務局公告為準。
 - **下一步**：由常駐「GH 發布員」依序完成建倉、推送、啟用 Pages、線上驗收與投遞 `directory-queue`（帶 `data-region="CH"` 與 `Beta` 標籤）。待日後轉正（移除 `Beta`）前補齊全 18 語系 UI 與 5 角色黑盒假人驗貨（Persona QA）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T22:28:32.238Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/ch-quellensteuer（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/ch-quellensteuer/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs ch-quellensteuer --sync --queue` 投遞至 `webApps` 待合批收錄。
