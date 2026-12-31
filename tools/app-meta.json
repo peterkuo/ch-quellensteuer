@@ -1,0 +1,68 @@
+{
+  "slug": "ch-quellensteuer",
+  "region": "CH",
+  "modelFamily": "M01",
+  "defaultLang": "de",
+  "themeColor": "#b91c1c",
+  "bgColor": "#f6f4ef",
+  "displayNameEn": "Switzerland Quellensteuer & Mandatory NOV Calculator (2026)",
+  "displayNameZh": "瑞士預扣稅與報稅門檻試算 (2026)",
+  "shortName": "CH Quellensteuer",
+  "descriptionEn": "Check the Swiss CHF 120,000 mandatory NOV threshold (DBG Art. 89 / StHG Art. 33a), QStV Art. 9 partial-year annualization, 31 March voluntary NOV deadline, and ordinary vs. withheld Quellensteuer settlement offline.",
+  "langs": ["de", "fr", "it", "en", "zh-TW"],
+  "presets": {
+    "voluntaryRefund": {
+      "grossAnnualIncomeChf": "100000.00",
+      "monthsInCH": "12",
+      "withheldQuellensteuerChf": "10000.00",
+      "ordinaryAssessedTaxChf": "8500.00",
+      "taxYear": "2026"
+    },
+    "exactThreshold120k": {
+      "grossAnnualIncomeChf": "120000.00",
+      "monthsInCH": "12",
+      "withheldQuellensteuerChf": "13440.00",
+      "ordinaryAssessedTaxChf": "12000.00",
+      "taxYear": "2026"
+    },
+    "mandatoryNovBalance": {
+      "grossAnnualIncomeChf": "150000.00",
+      "monthsInCH": "12",
+      "withheldQuellensteuerChf": "18000.00",
+      "ordinaryAssessedTaxChf": "20000.00",
+      "taxYear": "2026"
+    },
+    "partialYear6m": {
+      "grossAnnualIncomeChf": "65000.00",
+      "monthsInCH": "6",
+      "withheldQuellensteuerChf": "7200.00",
+      "ordinaryAssessedTaxChf": "6500.00",
+      "taxYear": "2026"
+    }
+  },
+  "directoryNames": {
+    "en": "CH Quellensteuer Estimator",
+    "zh-TW": "瑞士預扣稅與報稅門檻試算",
+    "zh-CN": "瑞士预扣税与报税门槛试算",
+    "ja": "スイス源泉徴収税・申告基準試算",
+    "ko": "스위스 원천세·신고 기준 계산기",
+    "es": "Impuesto en la fuente (Suiza)",
+    "pt": "Imposto na fonte (Suíça)",
+    "fr": "Impôt à la source (Suisse)",
+    "de": "Quellensteuer-Rechner (CH)",
+    "it": "Imposta alla fonte (Svizzera)",
+    "ru": "Налог у источника (Швейцария)",
+    "tr": "İsviçre Stopaj Vergisi Hesaplayıcı",
+    "ar": "حاسبة ضريبة المنبع (سويسرا)",
+    "hi": "स्विट्ज़रलैंड स्रोत कर अनुमानक",
+    "bn": "সুইজারল্যান্ড উৎস কর হিসাব",
+    "id": "Kalkulator Pajak Sumber (Swiss)",
+    "vi": "Ước tính thuế khấu trừ (Thụy Sĩ)",
+    "th": "คำนวณภาษีหัก ณ ที่จ่าย (สวิตเซอร์แลนด์)"
+  },
+  "lawScopeZh": "瑞士 Quellensteuer 預扣稅與強制一般課稅門檻（DBG Art. 89 / StHG Art. 33a 嚴格大於 CHF 120,000、QStV Art. 9 跨月年化、次年 3 月 31 日自願申請期限、NOV 退補稅結算）2026 之桌機雙欄、手機觸控與 A4 列印",
+  "taskSummaryZh": "瑞士 Quellensteuer 預扣稅與 NOV 報稅門檻 2026 即時試算、情境預設、CSV 匯出與 A4 列印",
+  "phoneMinimumZh": "觸控目標 ≥ 44px，首屏即見 3 項核心 KPI 指標（NOV 結算差額、年化總薪資、強制 NOV 狀態）與完整明細",
+  "phoneReasonZh": "行動裝置快速確認是否達瑞士 CHF 120,000 強制 NOV 門檻與 NOV 退補稅額",
+  "desktopReasonZh": "桌面瀏覽器核對 DBG Art. 89 / StHG Art. 33a 門檻、3 月 31 日申請期限、退補稅明細與 A4 列印存檔"
+}

@@ -1,452 +1,535 @@
 'use strict';
 
-const el = id => document.getElementById(id);
-const storageKey = 'ch-quellensteuer.language';
-const stateKey = 'ch-quellensteuer.state.v1';
-const language = el('language');
-const dialog = document.querySelector('dialog');
-const toast = el('toast');
-const toastText = el('toastText');
-const undoBtn = el('undoBtn');
+(() => {
+  const calc = globalThis.chQuellensteuerCalc;
+  const shell = globalThis.calcKitShell;
+  const desc = globalThis.CalculatorDescriptor;
+  if (!calc || !shell || !desc) return;
 
-const DEFAULT_STATE = Object.freeze({
-  schemaVersion: 1,
-  canton: 'ZH',
-  tariff: 'A',
-  children: 0,
-  church: false,
-  grossChf: 96000,
-  monthsInCH: 12
-});
+  const { STORAGE_KEYS, PRESETS } = calc;
+  const FIELD_IDS = (desc.inputs || []).map(f => f.id);
+  const DEFAULT_STATE = Object.freeze(
+    Object.fromEntries((desc.inputs || []).map(f => [f.id, String(f.default)]))
+  );
+  const SUPPORTED_LANGS = ['de', 'fr', 'it', 'en', 'zh-TW'];
 
-let state = loadState();
-let lastUndoSnapshot = null;
-let toastTimer = 0;
-
-function showToast(message, options = {}) {
-  if (!toast || !toastText) return;
-  const durationMs = options.durationMs ?? 1800;
-  clearTimeout(toastTimer);
-  toastText.textContent = String(message ?? '');
-  if (options.canUndo && undoBtn) {
-    undoBtn.hidden = false;
-    toast.classList.add('has-action');
-  } else if (undoBtn) {
-    undoBtn.hidden = true;
-    toast.classList.remove('has-action');
+  function createDefaultState() {
+    return { ...DEFAULT_STATE };
   }
-  if (typeof toast.showPopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    try { toast.showPopover(); } catch {}
+
+  const stateSchema = {
+    isValidV2: raw => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+      for (const k of FIELD_IDS) {
+        if (!Object.prototype.hasOwnProperty.call(raw, k)) return false;
+        if (typeof raw[k] !== 'string') return false;
+      }
+      return calc.compute(raw).ok === true;
+    },
+    runtimeToV2: rt => Object.fromEntries(FIELD_IDS.map(k => [k, String(rt[k] ?? '')])),
+    v2ToRuntime: v2 => Object.fromEntries(FIELD_IDS.map(k => [k, String(v2[k] ?? '')]))
+  };
+
+  const storage = shell.createStorageAdapter(STORAGE_KEYS, stateSchema);
+  let currentLang = 'de';
+  let runtime = createDefaultState();
+  let drafts = {};
+  let undoSnapshot = null;
+  let undoTimer = null;
+  let lastResult = null;
+
+  function getDict() {
+    const m = typeof messages !== 'undefined' ? messages : {};
+    return m[currentLang] || m.de || {};
   }
-  toast.classList.add('show');
-  toastTimer = setTimeout(() => {
-    toast.classList.remove('show', 'has-action');
-    if (undoBtn) undoBtn.hidden = true;
-    if (typeof toast.hidePopover === 'function') {
-      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    }
-  }, durationMs);
-}
 
-function loadState() {
-  try {
-    const raw = localStorage.getItem(stateKey);
-    if (!raw) return normalizeConfig(DEFAULT_STATE);
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
-    return normalizeConfig(parsed);
-  } catch {
-    return normalizeConfig(DEFAULT_STATE);
+  function formatChfNum(rappen, { showPlus = false } = {}) {
+    const n = Number(rappen);
+    if (!Number.isFinite(n)) return '—';
+    const neg = n < 0;
+    const abs = Math.round(Math.abs(n));
+    const whole = Math.floor(abs / 100);
+    const rem = String(abs % 100).padStart(2, '0');
+    const sep = (currentLang === 'en' || currentLang === 'zh-TW') ? ',' : "'";
+    const grouped = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+    const sign = neg ? '-' : (showPlus && abs > 0 ? '+' : '');
+    return `${sign}${grouped}.${rem}`;
   }
-}
 
-function saveState() {
-  try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
-  } catch {
-    // Ignore storage quota or private mode restrictions cleanly.
+  function formatChfRappen(rappen, { showPlus = false } = {}) {
+    const n = Number(rappen);
+    if (!Number.isFinite(n)) return '—';
+    const neg = n < 0;
+    const abs = Math.round(Math.abs(n));
+    const whole = Math.floor(abs / 100);
+    const rem = String(abs % 100).padStart(2, '0');
+    const sep = (currentLang === 'en' || currentLang === 'zh-TW') ? ',' : "'";
+    const grouped = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+    const sign = neg ? '-' : (showPlus && abs > 0 ? '+' : '');
+    return `${sign}CHF ${grouped}.${rem}`;
   }
-}
 
-let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
-el('version').textContent = RELEASE;
-language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
-
-function currentLang() {
-  return choice || detectLanguage(navigator.languages, navigator.language);
-}
-
-function formatChfNum(amount) {
-  const n = Math.round(Math.abs(amount));
-  const str = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "'");
-  return amount < 0 ? '−' + str : str;
-}
-
-function formatChf(amount) {
-  return (amount < 0 ? '−CHF ' : 'CHF ') + formatChfNum(Math.abs(amount));
-}
-
-function translate() {
-  const code = currentLang();
-  const t = messages[code];
-  document.documentElement.lang = code;
-  document.documentElement.dir = 'ltr';
-  document.title = t.appTitle;
-  el('appTitle').textContent = t.appTitle;
-  language.options[0].textContent = t.auto;
-  language.value = choice || 'auto';
-  for (const id of ['language', 'help', 'close']) {
-    const node = el(id);
-    if (node) node.setAttribute('aria-label', t[id]);
+  function formatBps(bps) {
+    const n = Number(bps);
+    if (!Number.isFinite(n)) return '0.00%';
+    return (n / 100).toFixed(2) + '%';
   }
-  for (const node of document.querySelectorAll('[data-text]')) {
-    const key = node.dataset.text;
-    if (Object.hasOwn(t, key)) node.textContent = t[key];
+
+  function formatDeadline(year) {
+    if (currentLang === 'zh-TW') return `${year}-03-31`;
+    if (currentLang === 'en') return `31 Mar ${year}`;
+    return `31.03.${year}`;
   }
-  el('cantonNameZH').textContent = code === 'de' ? 'Zürich' : 'Zurich';
-  el('cantonNameGE').textContent = code === 'de' ? 'Genf' : 'Geneva';
-  el('cantonNameVD').textContent = code === 'de' ? 'Waadt' : 'Vaud';
-  const fb = el('feedback');
-  if (fb) {
-    const ver = typeof RELEASE === 'string' ? RELEASE : '';
-    const params = new URLSearchParams({ app: 'ch-quellensteuer', v: ver, lang: code });
-    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+
+  function setLang(lang, persist = true) {
+    currentLang = SUPPORTED_LANGS.includes(lang) ? lang : 'de';
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = 'ltr';
+    const sel = document.getElementById('langSelect');
+    if (sel) sel.value = currentLang;
+    if (persist) storage.safeSet(STORAGE_KEYS.lang, currentLang);
+    const d = getDict();
+    if (d.title) document.title = d.title;
+    document.querySelectorAll('[data-text]').forEach(el => {
+      const k = el.dataset.text;
+      if (k && d[k]) el.textContent = d[k];
+    });
+    document.querySelectorAll('[data-title]').forEach(el => {
+      const k = el.dataset.title;
+      if (k && d[k]) el.title = d[k];
+    });
+    render();
   }
-  render();
-}
 
-language.onchange = () => {
-  choice = matchLanguage(language.value);
-  try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
-  } catch {}
-  if (location.protocol !== 'file:') {
-    const url = new URL(location.href);
-    url.searchParams.delete('lang');
-    history.replaceState(null, '', url);
+  function armUndo(prevRuntime, prevDrafts) {
+    undoSnapshot = { runtime: { ...prevRuntime }, drafts: { ...prevDrafts } };
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => { undoSnapshot = null; renderAlerts(); }, 8000);
   }
-  translate();
-};
 
-window.addEventListener('languagechange', () => { if (!choice) translate(); });
-el('help').onclick = () => dialog.showModal();
-
-function svgEl(tag, attrs = {}, text = '') {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-  if (text) node.textContent = text;
-  return node;
-}
-
-function renderChart(comparison) {
-  const svg = el('cantonSvg');
-  if (!svg) return;
-  const W = 640;
-  const H = 232;
-  const pad = { top: 14, right: 118, bottom: 14, left: 108 };
-  const plotW = W - pad.left - pad.right;
-  const rows = comparison.all;
-  const rowH = (H - pad.top - pad.bottom) / rows.length;
-  const maxTax = Math.max(1000, ...rows.map(r => r.taxForPeriod));
-  const code = currentLang();
-  const nodes = [];
-
-  rows.forEach((item, idx) => {
-    const yCenter = pad.top + rowH * (idx + 0.5);
-    const barH = Math.min(22, rowH * 0.62);
-    const barY = yCenter - barH / 2;
-    const isActive = item.canton === comparison.config.canton;
-    const barW = Math.max(4, (item.taxForPeriod / maxTax) * plotW);
-
-    const group = svgEl('g', {
-      'data-pick-canton': item.canton,
-      role: 'button',
-      tabindex: '0',
-      'aria-label': item.canton + ' ' + formatChf(item.taxForPeriod)
+  function syncInputsToDom() {
+    const st = storage.getState();
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const val = Object.prototype.hasOwnProperty.call(drafts, id) ? drafts[id] : runtime[id];
+      if (el.value !== String(val)) el.value = String(val);
+      el.setAttribute('aria-invalid', Object.prototype.hasOwnProperty.call(drafts, id) ? 'true' : 'false');
     });
 
-    if (isActive) {
-      group.append(svgEl('rect', {
-        x: 6, y: yCenter - rowH * 0.44, width: W - 12, height: rowH * 0.88,
-        rx: 8, fill: '#e6eee9'
-      }));
+    const toggle = document.getElementById('saveToggle');
+    if (toggle) toggle.checked = st.storageOptIn;
+    const hasSavedControls = st.storageOptIn || st.storageCorruptError || st.conflictPending || st.clearFailedError;
+    const clearBtn = document.getElementById('clearSavedBtn');
+    const confirmBtn = document.getElementById('confirmClearBtn');
+    const cancelBtn = document.getElementById('cancelClearBtn');
+    if (clearBtn) clearBtn.hidden = !hasSavedControls || st.pendingClearConfirm;
+    if (confirmBtn) confirmBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+    if (cancelBtn) cancelBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+  }
+
+  function renderAlerts() {
+    const host = document.getElementById('alertHost');
+    if (!host) return;
+    host.textContent = '';
+    const d = getDict();
+    const st = storage.getState();
+
+    if (undoSnapshot) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.undoNotice;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-sm';
+      btn.textContent = d.undoBtn;
+      btn.onclick = () => {
+        if (!undoSnapshot) return;
+        runtime = { ...undoSnapshot.runtime };
+        drafts = { ...undoSnapshot.drafts };
+        undoSnapshot = null;
+        clearTimeout(undoTimer);
+        if (storage.getState().storageOptIn && Object.keys(drafts).length === 0) {
+          storage.writeStateV2(runtime, false);
+        }
+        render();
+      };
+      box.append(p, btn);
+      host.appendChild(box);
     }
 
-    const cantonLabel = item.canton + ' · ' + (code === 'de' ? item.nameDe : item.nameEn);
-    group.append(svgEl('text', {
-      x: pad.left - 10, y: yCenter + 4,
-      'text-anchor': 'end',
-      fill: isActive ? '#252f28' : '#5b665e',
-      'font-size': 12,
-      'font-weight': isActive ? 700 : 500
-    }, cantonLabel));
+    if (st.clearFailedError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.clearFailedNotice;
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn-sm btn-danger';
+      retryBtn.textContent = d.retryClear;
+      retryBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+      box.append(p, retryBtn);
+      host.appendChild(box);
+    }
 
-    group.append(svgEl('rect', {
-      x: pad.left, y: barY, width: plotW, height: barH,
-      rx: 5, fill: isActive ? '#d8e3dc' : '#ebe8dd'
-    }));
+    if (st.storageCorruptError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.corruptNotice;
+      if (!st.pendingRecoverConfirm) {
+        const startBtn = document.createElement('button');
+        startBtn.type = 'button';
+        startBtn.className = 'btn-sm';
+        startBtn.textContent = d.recoverDefaults;
+        startBtn.onclick = () => { storage.setPendingRecoverConfirm(true); renderAlerts(); };
+        box.append(p, startBtn);
+      } else {
+        const clearOnlyBtn = document.createElement('button');
+        clearOnlyBtn.type = 'button';
+        clearOnlyBtn.className = 'btn-sm btn-danger';
+        clearOnlyBtn.textContent = d.clearCorruptOnly;
+        clearOnlyBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+        const clearResetBtn = document.createElement('button');
+        clearResetBtn.type = 'button';
+        clearResetBtn.className = 'btn-sm btn-danger';
+        clearResetBtn.textContent = d.resetInputsToo;
+        clearResetBtn.onclick = () => {
+          armUndo(runtime, drafts);
+          if (storage.clearAllAppStorage()) {
+            runtime = createDefaultState();
+            drafts = {};
+          }
+          render();
+        };
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn-sm';
+        cancelBtn.textContent = d.cancelBtn;
+        cancelBtn.onclick = () => { storage.setPendingRecoverConfirm(false); renderAlerts(); };
+        box.append(p, clearOnlyBtn, clearResetBtn, cancelBtn);
+      }
+      host.appendChild(box);
+    }
 
-    group.append(svgEl('rect', {
-      x: pad.left, y: barY, width: barW, height: barH,
-      rx: 5, fill: isActive ? '#2f5746' : '#96a199'
-    }));
-
-    const valueText = formatChf(item.taxForPeriod) + ' (' + item.effectiveRate.toFixed(1) + '%)';
-    group.append(svgEl('text', {
-      x: pad.left + plotW + 10, y: yCenter + 4,
-      'text-anchor': 'start',
-      fill: isActive ? '#2f5746' : '#252f28',
-      'font-size': 11.5,
-      'font-weight': isActive ? 700 : 500
-    }, valueText));
-
-    nodes.push(group);
-  });
-
-  svg.replaceChildren(...nodes);
-}
-
-function novMessageText(result, t) {
-  if (result.novHeadroom === 0) return t.novExact;
-  if (result.novHeadroom > 0) return t.novHeadroomLeft.replace('{amt}', formatChfNum(result.novHeadroom));
-  return t.novOverBy.replace('{amt}', formatChfNum(Math.abs(result.novHeadroom)));
-}
-
-function render() {
-  const code = currentLang();
-  const t = messages[code];
-  const result = compareCantons(state);
-  state = result.config;
-  const sel = result.selected;
-
-  // Hero card
-  const pill = el('novPill');
-  const pillMap = {
-    below: t.novBelow,
-    near: t.novNear,
-    mandatory: t.novMandatory
-  };
-  pill.dataset.status = result.novStatus;
-  pill.textContent = pillMap[result.novStatus];
-
-  el('qstAnnualValue').textContent = formatChf(sel.taxForPeriod);
-  el('qstMonthlyValue').textContent = formatChf(sel.taxMonthly) + ' ' + t.perMonthUnit;
-  el('qstRateValue').textContent = `${sel.effectiveRate.toFixed(1)}% · ${sel.canton} · ${result.tariffCode}`;
-
-  el('novStatusText').textContent = novMessageText(result, t);
-  const fill = el('novBarFill');
-  fill.dataset.status = result.novStatus;
-  const pct = Math.min(100, Math.max(2, (result.annualizedGross / 180000) * 100));
-  fill.style.width = pct.toFixed(1) + '%';
-  el('novAnnualizedNote').textContent = t.novAnnualizedNote
-    .replace('{m}', String(state.monthsInCH))
-    .replace('{ann}', formatChfNum(result.annualizedGross));
-
-  // Canton & Tariff segmented states
-  for (const btn of document.querySelectorAll('[data-canton]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.canton === state.canton));
-  }
-  for (const btn of document.querySelectorAll('[data-tariff]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.tariff === state.tariff));
-  }
-  for (const btn of document.querySelectorAll('[data-children]')) {
-    const c = Number(btn.dataset.children);
-    btn.setAttribute('aria-pressed', String(c === state.children));
-    btn.disabled = (state.tariff === 'A' && c > 0) || (state.tariff === 'H' && c === 0);
-  }
-  for (const btn of document.querySelectorAll('[data-church]')) {
-    const ch = btn.dataset.church === 'true';
-    btn.setAttribute('aria-pressed', String(ch === state.church));
-  }
-  for (const btn of document.querySelectorAll('[data-months]')) {
-    btn.setAttribute('aria-pressed', String(Number(btn.dataset.months) === state.monthsInCH));
+    if (st.conflictPending) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.conflictNotice;
+      const reloadBtn = document.createElement('button');
+      reloadBtn.type = 'button';
+      reloadBtn.className = 'btn-sm';
+      reloadBtn.textContent = d.reloadLatest;
+      reloadBtn.onclick = () => {
+        const loaded = storage.reloadLatestFromStorage();
+        if (loaded.ok) { runtime = loaded.runtime; drafts = {}; }
+        render();
+      };
+      const overwriteBtn = document.createElement('button');
+      overwriteBtn.type = 'button';
+      overwriteBtn.className = 'btn-sm';
+      overwriteBtn.textContent = d.overwriteSaved;
+      overwriteBtn.onclick = () => {
+        storage.clearConflict();
+        storage.writeStateV2(runtime, true, true);
+        render();
+      };
+      box.append(p, reloadBtn, overwriteBtn);
+      host.appendChild(box);
+    }
   }
 
-  // Numeric inputs sync
-  const grossInput = el('grossInput');
-  if (document.activeElement !== grossInput) grossInput.value = String(state.grossChf);
-  el('grossRange').value = String(Math.min(240000, Math.max(24000, state.grossChf)));
-  el('grossEquiv').textContent = t.grossEquiv
-    .replace('{monthly}', formatChfNum(Math.round(state.grossChf / state.monthsInCH)))
-    .replace('{ann}', formatChfNum(result.annualizedGross));
+  function render() {
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    if (mBox) mBox.hidden = true;
+    if (mArea) mArea.value = '';
 
-  // Chart & breakdown
-  el('chartSubtitle').textContent = t.chartSubtitle.replace('{code}', result.tariffCode);
-  el('bdAnnualized').textContent = formatChf(result.annualizedGross);
-  el('bdLowestLabel').textContent = t.bdLowest.replace('{canton}', result.lowest.canton);
-  el('bdLowest').textContent = formatChf(result.lowest.taxForPeriod);
+    syncInputsToDom();
+    renderAlerts();
 
-  const delta = sel.taxForPeriod - result.lowest.taxForPeriod;
-  el('bdDelta').textContent = delta <= 0
-    ? t.bdIsLowest
-    : t.bdExtraVsLowest.replace('{amt}', formatChfNum(delta)).replace('{canton}', result.lowest.canton);
+    const d = getDict();
+    const res = calc.evaluateRuntimeWithDrafts(runtime, drafts);
+    lastResult = res;
 
-  renderChart(result);
-}
+    const statusEl = document.getElementById('statusBanner');
+    const actionBtns = ['copyBtn', 'csvBtn', 'printBtn'].map(id => document.getElementById(id));
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const OUTPUT_IDS = [
+      'msDiffVal', 'msGrossVal', 'msNovVal',
+      'kpiDiffVal', 'kpiAnnualizedVal', 'kpiNovStatusVal', 'kpiDeadlineVal',
+      'rowAnnualizedVal', 'rowHeadroomVal', 'rowMandatoryVal', 'rowDeadlineVal',
+      'rowWithheldVal', 'rowOrdinaryVal', 'rowRefundVal', 'rowBalanceDueVal', 'rowNetDiffVal'
+    ];
 
-// Event wiring
-for (const btn of document.querySelectorAll('[data-canton]')) {
-  btn.onclick = () => {
-    state = normalizeConfig({ ...state, canton: btn.dataset.canton });
-    saveState();
-    render();
-  };
-}
-
-for (const btn of document.querySelectorAll('[data-tariff]')) {
-  btn.onclick = () => {
-    state = normalizeConfig({ ...state, tariff: btn.dataset.tariff });
-    saveState();
-    render();
-  };
-}
-
-for (const btn of document.querySelectorAll('[data-children]')) {
-  btn.onclick = () => {
-    if (btn.disabled) return;
-    state = normalizeConfig({ ...state, children: Number(btn.dataset.children) });
-    saveState();
-    render();
-  };
-}
-
-for (const btn of document.querySelectorAll('[data-church]')) {
-  btn.onclick = () => {
-    state = normalizeConfig({ ...state, church: btn.dataset.church === 'true' });
-    saveState();
-    render();
-  };
-}
-
-for (const btn of document.querySelectorAll('[data-months]')) {
-  btn.onclick = () => {
-    state = normalizeConfig({ ...state, monthsInCH: Number(btn.dataset.months) });
-    saveState();
-    render();
-  };
-}
-
-function updateGross(next) {
-  state = normalizeConfig({ ...state, grossChf: next });
-  saveState();
-  render();
-}
-
-el('grossDown').onclick = () => updateGross(state.grossChf - 5000);
-el('grossUp').onclick = () => updateGross(state.grossChf + 5000);
-el('grossInput').oninput = () => {
-  const v = Number(el('grossInput').value);
-  if (Number.isFinite(v) && v >= 12000) updateGross(v);
-};
-el('grossInput').onblur = () => { el('grossInput').value = String(state.grossChf); };
-el('grossRange').oninput = () => updateGross(Number(el('grossRange').value));
-
-// Click a canton bar directly in the SVG chart
-el('cantonSvg').addEventListener('click', event => {
-  const target = event.target?.closest?.('[data-pick-canton]');
-  const code = target?.getAttribute?.('data-pick-canton');
-  if (code) {
-    state = normalizeConfig({ ...state, canton: code });
-    saveState();
-    render();
-  }
-});
-
-el('cantonSvg').addEventListener('keydown', event => {
-  if (event.key !== 'Enter' && event.key !== ' ') return;
-  const target = event.target?.closest?.('[data-pick-canton]');
-  const code = target?.getAttribute?.('data-pick-canton');
-  if (code) {
-    event.preventDefault();
-    state = normalizeConfig({ ...state, canton: code });
-    saveState();
-    render();
-  }
-});
-
-el('shareBtn').onclick = async () => {
-  const code = currentLang();
-  const t = messages[code];
-  const res = compareCantons(state);
-  const sel = res.selected;
-  const novDesc = res.novMandatory ? t.novMandatory : novMessageText(res, t);
-  const text = t.summaryTemplate
-    .replace('{canton}', sel.canton)
-    .replace('{code}', res.tariffCode)
-    .replace('{gross}', formatChfNum(state.grossChf))
-    .replace('{months}', String(state.monthsInCH))
-    .replace('{ann}', formatChfNum(res.annualizedGross))
-    .replace('{tax}', formatChfNum(sel.taxForPeriod))
-    .replace('{rate}', sel.effectiveRate.toFixed(1))
-    .replace('{monthly}', formatChfNum(sel.taxMonthly))
-    .replace('{nov}', novDesc)
-    .replace('{lowestCanton}', res.lowest.canton)
-    .replace('{lowestTax}', formatChfNum(res.lowest.taxForPeriod));
-
-  if (navigator.share && typeof navigator.share === 'function') {
-    try {
-      await navigator.share({ title: t.shareTitle, text });
+    if (!res.ok) {
+      if (res.errorField) {
+        const badEl = document.getElementById(res.errorField);
+        if (badEl) badEl.setAttribute('aria-invalid', 'true');
+      }
+      if (statusEl) {
+        statusEl.className = 'status-banner status-danger';
+        statusEl.textContent = d.errInvalidInput + (res.errorField ? ' (' + res.errorField + ')' : '');
+      }
+      OUTPUT_IDS.forEach(id => setText(id, '—'));
+      actionBtns.forEach(b => { if (b) b.disabled = true; });
       return;
-    } catch (err) {
-      if (err && err.name === 'AbortError') return;
     }
-  }
-  try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(text);
-      showToast(t.copied);
+    actionBtns.forEach(b => { if (b) b.disabled = false; });
+
+    const diffStr = formatChfRappen(res.novDifferenceChf, { showPlus: true });
+    const annStr = formatChfRappen(res.annualizedGrossChf);
+    const deadlineStr = formatDeadline(res.voluntaryDeadlineYear);
+    const novShort = res.mandatoryNov ? d.valMandatoryShort : d.valVoluntaryShort;
+
+    const diffLabelEl = document.getElementById('kpiDiffLabel');
+    if (diffLabelEl) {
+      diffLabelEl.textContent = res.novDifferenceChf < 0
+        ? d.kpiDiffRefund
+        : (res.novDifferenceChf > 0 ? d.kpiDiffDue : d.kpiDiff);
+    }
+
+    setText('msDiffVal', formatChfNum(res.novDifferenceChf, { showPlus: true }));
+    setText('msGrossVal', formatChfNum(res.annualizedGrossChf));
+    setText('msNovVal', novShort);
+
+    setText('kpiDiffVal', diffStr);
+    setText('kpiAnnualizedVal', annStr);
+    setText('kpiNovStatusVal', novShort);
+    setText('kpiDeadlineVal', deadlineStr);
+
+    let headroomStr = d.valHeadroomExact;
+    if (res.novHeadroomChf > 0) {
+      headroomStr = `${formatChfRappen(res.novHeadroomChf)} (${d.valHeadroomUnder})`;
+    } else if (res.novHeadroomChf < 0) {
+      headroomStr = `${formatChfRappen(Math.abs(res.novHeadroomChf))} (${d.valHeadroomOver})`;
+    }
+
+    const withheldRappen = Math.round(Number(runtime.withheldQuellensteuerChf) * 100);
+    const ordinaryRappen = Math.round(Number(runtime.ordinaryAssessedTaxChf) * 100);
+
+    setText('rowAnnualizedVal', annStr);
+    setText('rowThresholdVal', `> ${formatChfRappen(12000000)}`);
+    setText('rowHeadroomVal', headroomStr);
+    setText('rowMandatoryVal', res.mandatoryNov ? d.valMandatoryFull : d.valVoluntaryFull);
+    setText('rowDeadlineVal', deadlineStr);
+    setText('rowWithheldVal', `${formatChfRappen(withheldRappen)} (${formatBps(res.effectiveWithheldRateBps)})`);
+    setText('rowOrdinaryVal', `${formatChfRappen(ordinaryRappen)} (${formatBps(res.effectiveOrdinaryRateBps)})`);
+    setText('rowRefundVal', formatChfRappen(res.refundAmountChf));
+    setText('rowBalanceDueVal', formatChfRappen(res.balanceDueChf));
+    setText('rowNetDiffVal', diffStr);
+
+    let bannerCls = 'status-ok';
+    let bannerMsg = d.stVoluntaryRefund;
+    if (res.mandatoryNov) {
+      if (res.novDifferenceChf < 0) {
+        bannerCls = 'status-warn';
+        bannerMsg = d.stMandatoryRefund;
+      } else if (res.novDifferenceChf > 0) {
+        bannerCls = 'status-danger';
+        bannerMsg = d.stMandatoryDue;
+      } else {
+        bannerCls = 'status-warn';
+        bannerMsg = d.stMandatoryEven;
+      }
+    } else if (res.novHeadroomChf === 0) {
+      bannerCls = 'status-info';
+      bannerMsg = d.stExact120k;
+    } else if (res.novDifferenceChf < 0) {
+      bannerCls = 'status-ok';
+      bannerMsg = d.stVoluntaryRefund;
+    } else if (res.novDifferenceChf > 0) {
+      bannerCls = 'status-warn';
+      bannerMsg = d.stVoluntaryDue;
     } else {
-      showToast(t.copyFallback);
+      bannerCls = 'status-info';
+      bannerMsg = d.stVoluntaryEven;
     }
-  } catch {
-    showToast(t.copyFallback);
-  }
-};
 
-el('resetBtn').onclick = () => {
-  lastUndoSnapshot = { ...state };
-  state = normalizeConfig(DEFAULT_STATE);
-  saveState();
-  render();
-  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
-};
-
-undoBtn.onclick = () => {
-  if (!lastUndoSnapshot) return;
-  state = normalizeConfig(lastUndoSnapshot);
-  lastUndoSnapshot = null;
-  saveState();
-  render();
-  clearTimeout(toastTimer);
-  toast.classList.remove('show', 'has-action');
-  undoBtn.hidden = true;
-  if (typeof toast.hidePopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-  }
-};
-
-// Global keyboard shortcut '?' to open Help when not typing in an input
-document.addEventListener('keydown', event => {
-  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-    const tag = document.activeElement?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    if (!dialog.open) {
-      event.preventDefault();
-      dialog.showModal();
+    if (statusEl) {
+      statusEl.className = 'status-banner ' + bannerCls;
+      statusEl.textContent = bannerMsg;
     }
   }
-});
 
-// Global error boundary fallback
-window.addEventListener('error', () => {
-  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
-});
-window.addEventListener('unhandledrejection', () => {
-  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
-});
+  function showToast(text) {
+    const el = document.getElementById('toastStatus');
+    if (!el) return;
+    el.textContent = text;
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { el.textContent = ''; }, 3000);
+  }
 
-translate();
+  function onFieldInput(id, raw) {
+    const trimmed = String(raw).trim();
+    const candidate = { ...runtime, ...drafts, [id]: trimmed };
+    const check = calc.compute(candidate);
+    if (check.ok) {
+      drafts = {};
+      runtime = candidate;
+      storage.setDirty(true);
+      if (storage.getState().storageOptIn) {
+        storage.writeStateV2(runtime, false);
+      }
+    } else {
+      drafts = { ...drafts, [id]: raw };
+    }
+    render();
+  }
+
+  function buildSummaryText() {
+    if (!lastResult || !lastResult.ok) return '';
+    const r = lastResult;
+    const d = getDict();
+    return [
+      d.title,
+      `${d.rowAnnualized}: ${formatChfRappen(r.annualizedGrossChf)} | ${d.rowMandatory}: ${r.mandatoryNov ? d.valMandatoryShort : d.valVoluntaryShort}`,
+      `${d.rowNetDiff}: ${formatChfRappen(r.novDifferenceChf, { showPlus: true })} | ${d.rowDeadline}: ${formatDeadline(r.voluntaryDeadlineYear)}`
+    ].join('\n');
+  }
+
+  function exportCsv() {
+    if (!lastResult || !lastResult.ok) return;
+    const r = lastResult;
+    const d = getDict();
+    const colHeaders = {
+      de: ['Position', 'Wert'],
+      fr: ['Poste', 'Valeur'],
+      it: ['Voce', 'Valore'],
+      en: ['Metric', 'Value'],
+      'zh-TW': ['項目', '數值']
+    };
+    const [colItem, colVal] = colHeaders[currentLang] || colHeaders.en;
+    const rows = [
+      [colItem, colVal],
+      ['Rule Set', calc.LAW_META.ruleSetId],
+      [d.lblGrossIncome, runtime.grossAnnualIncomeChf],
+      [d.lblMonths, runtime.monthsInCH],
+      [d.lblWithheld, runtime.withheldQuellensteuerChf],
+      [d.lblOrdinary, runtime.ordinaryAssessedTaxChf],
+      [d.lblTaxYear, runtime.taxYear],
+      [d.rowAnnualized, formatChfRappen(r.annualizedGrossChf)],
+      [d.rowMandatory, r.mandatoryNov ? d.valMandatoryFull : d.valVoluntaryFull],
+      [d.rowDeadline, formatDeadline(r.voluntaryDeadlineYear)],
+      [d.rowRefund, formatChfRappen(r.refundAmountChf)],
+      [d.rowBalanceDue, formatChfRappen(r.balanceDueChf)],
+      [d.rowNetDiff, formatChfRappen(r.novDifferenceChf, { showPlus: true })]
+    ];
+    shell.exportCsvFile('ch-quellensteuer-2026.csv', rows);
+    showToast(d.csvDone);
+  }
+
+  function boot() {
+    const relEl = document.getElementById('activeVersion');
+    if (relEl && typeof RELEASE === 'string') relEl.textContent = RELEASE;
+
+    const savedLang = storage.safeGet(STORAGE_KEYS.lang);
+    const detected = typeof detectLanguage === 'function'
+      ? detectLanguage(typeof navigator !== 'undefined' ? (navigator.languages || [navigator.language]) : ['de'])
+      : 'de';
+    const initialLang = (savedLang.ok && SUPPORTED_LANGS.includes(savedLang.value))
+      ? savedLang.value
+      : detected;
+
+    const booted = storage.bootFromStorage();
+    if (booted.restored && booted.runtime) runtime = booted.runtime;
+
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', e => onFieldInput(id, e.target.value));
+        el.addEventListener('change', e => onFieldInput(id, e.target.value));
+      }
+    });
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        if (!PRESETS[key]) return;
+        armUndo(runtime, drafts);
+        runtime = { ...createDefaultState(), ...PRESETS[key] };
+        drafts = {};
+        if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+        render();
+      });
+    });
+
+    document.getElementById('resetBtn')?.addEventListener('click', () => {
+      armUndo(runtime, drafts);
+      runtime = createDefaultState();
+      drafts = {};
+      if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+      render();
+    });
+
+    document.getElementById('langSelect')?.addEventListener('change', e => setLang(e.target.value, true));
+
+    document.getElementById('saveToggle')?.addEventListener('change', e => {
+      if (e.target.checked) {
+        if (storage.getState().storageCorruptError) { e.target.checked = false; render(); return; }
+        storage.setPendingClearConfirm(false);
+        storage.writeStateV2(runtime, true);
+      } else {
+        e.target.checked = true;
+        storage.setPendingClearConfirm(true);
+      }
+      render();
+    });
+
+    document.getElementById('clearSavedBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(true);
+      render();
+    });
+    document.getElementById('confirmClearBtn')?.addEventListener('click', () => {
+      storage.clearAllAppStorage();
+      render();
+    });
+    document.getElementById('cancelClearBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(false);
+      render();
+    });
+
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    document.getElementById('closeManualCopyBtn')?.addEventListener('click', () => {
+      if (mBox) mBox.hidden = true;
+      if (mArea) mArea.value = '';
+    });
+
+    document.getElementById('copyBtn')?.addEventListener('click', async () => {
+      const text = buildSummaryText();
+      if (!text) return;
+      const ok = await shell.copyTextWithFallback(text, mBox, mArea);
+      showToast(ok ? getDict().copied : getDict().copyFailed);
+    });
+
+    document.getElementById('csvBtn')?.addEventListener('click', exportCsv);
+
+    document.getElementById('shareBtn')?.addEventListener('click', async () => {
+      const url = shell.getCleanShareUrl('ch-quellensteuer', location);
+      const ok = await shell.copyTextWithFallback(url, mBox, mArea);
+      showToast(ok ? getDict().shared : getDict().copyFailed);
+    });
+
+    document.getElementById('printBtn')?.addEventListener('click', () => window.print());
+
+    const dialog = document.getElementById('aboutDialog');
+    document.getElementById('aboutBtn')?.addEventListener('click', () => dialog?.showModal?.());
+    document.getElementById('closeAboutBtn')?.addEventListener('click', () => dialog?.close?.());
+
+    window.addEventListener('storage', e => {
+      if (storage.handleCrossTabStorageEvent(e)) render();
+    });
+
+    globalThis.webAppCanReload = () => {
+      const st = storage.getState();
+      return !st.dirtyUnsaved && !st.conflictPending && Object.keys(drafts).length === 0;
+    };
+    setLang(initialLang, false);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

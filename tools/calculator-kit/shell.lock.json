@@ -1,0 +1,14 @@
+{
+  "shellVersion": "1.1.0-shell",
+  "slug": "ch-quellensteuer",
+  "defaultLang": "de",
+  "accent": "#b91c1c",
+  "accentSoft": "#fef2f2",
+  "hashes": {
+    "calc-shell.js": "b0179bcbbbf1a5904df55312889423a5b1330aedc36fe9255d317654d29b877f",
+    "sw.js": "09e79904e44f8587b664ee995e3d31e5e0dc3cb691e4fe2367b36cd6fbe5b9dd",
+    "site.js": "fc13d4add9f55cb5e2ebefbf31831c8cb4b32a03c2d6d06bc92528e5ed9a0b63",
+    "download.js": "d566d529bb5e5e87d88dfc17c76f50a4412e891525ed8aaa385c7e534847ab79",
+    "style.css": "5a6c8a1730b69ee704306ce666df4b452930e2cb09b3f3e3f8326e9b115a6dbf"
+  }
+}

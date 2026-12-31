@@ -1,244 +1,218 @@
 <!doctype html>
-<html lang="en">
+<html lang="de" data-region="CH">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="CH Quellensteuer Estimator — compare Swiss withholding tax across ZH, GE, ZG, BS, BE, and VD, tariff codes A/B/C/H, and check the CHF 120,000 mandatory NOV threshold offline.">
+  <meta name="theme-color" content="#b91c1c">
+  <meta name="description" content="Switzerland Quellensteuer &amp; Mandatory NOV Calculator (2026): check the strict > CHF 120,000 threshold (DBG Art. 89 / StHG Art. 33a), QStV Art. 9 annualization, 31 March deadline, and NOV refund/balance due offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="CH Quellensteuer Estimator">
-  <meta property="og:description" content="Compare Swiss Quellensteuer across 6 major cantons (ZH, GE, ZG, BS, BE, VD), tariff codes A/B/C/H, and check the CHF 120k NOV mandatory filing threshold.">
-  <title>CH Quellensteuer Estimator</title>
+  <meta property="og:title" content="Quellensteuer &amp; NOV-Rechner Schweiz (2026)">
+  <meta property="og:description" content="Offline calculator for Swiss Quellensteuer mandatory NOV threshold (> CHF 120,000), 31 March forfeiture deadline, and ordinary vs. withheld tax reconciliation.">
+  <title>Quellensteuer &amp; NOV-Rechner Schweiz (2026)</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://taione.goatcounter.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/app-192.png">
+  <link rel="icon" href="./icons/app-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./icons/app-180.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-shell.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
-  <script defer src="./versions.js"></script>
   <!-- /web:head -->
 </head>
 <body>
-  <main>
+  <a class="skip-link" href="#main" data-text="skipToMain">Zum Rechner springen</a>
+  <main id="main">
     <header class="topbar">
       <div class="brand">
         <div class="title-row">
-          <strong id="appTitle">CH Quellensteuer Estimator</strong>
-          <span class="region-badge" data-text="regionBadge">CH Only</span>
+          <svg class="brand-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+            <path d="M12 7v10M7 12h10" fill="none"></path>
+          </svg>
+          <strong data-text="appName">Quellensteuer &amp; NOV 2026</strong>
         </div>
-        <span class="ver-wrap" dir="ltr">
-          <small id="version"></small>
-          <small class="beta-tag">· Beta</small>
-          <small class="byline">by TaiOne</small>
-        </span>
+        <span class="sub" data-text="appSub">Schweiz · DBG Art. 89 / StHG Art. 33a · Pflicht-NOV &gt; CHF 120'000 &amp; NOV-Abrechnung</span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
-        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+        <label class="sr-only" for="langSelect" data-text="langLabel">Sprache</label>
+        <select id="langSelect" class="lang-select" aria-label="Language">
+          <option value="de" selected>Deutsch</option>
+          <option value="fr">Français</option>
+          <option value="it">Italiano</option>
+          <option value="en">English</option>
+          <option value="zh-TW">繁體中文</option>
+        </select>
+        <a id="offline" class="btn-ghost" href="./offline.html" download="ch-quellensteuer-offline.html" data-text="offlineSave" data-title="offlineTitle">Offline-Version</a>
+        <button id="aboutBtn" type="button" class="btn-ghost" data-text="about">Info</button>
       </div>
     </header>
 
-    <section class="card hero-card" aria-live="polite">
-      <div class="hero-head">
-        <span class="label" data-text="heroLabel">Estimated Quellensteuer</span>
-        <span id="novPill" class="status-pill" data-status="below">Below CHF 120k</span>
-      </div>
-      <div class="hero-metric">
-        <output id="qstAnnualValue" dir="ltr">CHF 0</output>
-        <div class="sub-metrics" dir="ltr">
-          <span id="qstMonthlyValue" class="sub-metric">CHF 0 / mo</span>
-          <span id="qstRateValue" class="sub-badge">0.0% · ZH · A0N</span>
-        </div>
-      </div>
-      <div class="nov-box">
-        <div class="nov-head">
-          <span class="muted" data-text="novThresholdLabel">CHF 120'000 NOV threshold check</span>
-          <strong id="novStatusText" class="num" dir="ltr">CHF 24'000</strong>
-        </div>
-        <div class="nov-track" aria-hidden="true">
-          <div id="novBarFill" class="nov-fill"></div>
-          <div class="nov-mark"></div>
-        </div>
-        <div id="novAnnualizedNote" class="muted num"></div>
-      </div>
+    <div class="law-banner" role="note">
+      <span class="law-pill" data-text="lawBadge">DBG Art. 89 / StHG Art. 33a: Pflicht-NOV strikt &gt; CHF 120'000 (exakt CHF 120'000 = freiwillig) · Freiwillige NOV-Frist: 31. März</span>
+    </div>
+
+    <div id="alertHost" class="alert-host" aria-live="polite"></div>
+
+    <section class="mobile-summary-strip" aria-label="Quellensteuer NOV Summary">
+      <div class="ms-item"><span data-text="msDiff">Saldo (CHF)</span><strong id="msDiffVal">-1'500.00</strong></div>
+      <div class="ms-item"><span data-text="msGross">Brutto (CHF)</span><strong id="msGrossVal">100'000.00</strong></div>
+      <div class="ms-item"><span data-text="msNov">NOV-Status</span><strong id="msNovVal">Freiwillig</strong></div>
     </section>
 
-    <section class="card controls-card">
-      <div class="field">
-        <span class="label" data-text="cantonLabel">Canton of residence (or work if non-resident)</span>
-        <div class="canton-grid" role="group">
-          <button type="button" class="seg-btn" data-canton="ZG"><strong>ZG</strong><small>Zug</small></button>
-          <button type="button" class="seg-btn" data-canton="ZH"><strong>ZH</strong><small id="cantonNameZH">Zürich</small></button>
-          <button type="button" class="seg-btn" data-canton="BS"><strong>BS</strong><small>Basel-Stadt</small></button>
-          <button type="button" class="seg-btn" data-canton="GE"><strong>GE</strong><small id="cantonNameGE">Genève</small></button>
-          <button type="button" class="seg-btn" data-canton="VD"><strong>VD</strong><small id="cantonNameVD">Vaud</small></button>
-          <button type="button" class="seg-btn" data-canton="BE"><strong>BE</strong><small>Bern</small></button>
+    <div class="calc-grid">
+      <section class="panel inputs-panel" aria-labelledby="inputsHeading">
+        <div class="section-head">
+          <h1 id="inputsHeading" data-text="inputsHeading">Einkommen, Quellensteuer &amp; NOV (2026)</h1>
+          <button id="resetBtn" type="button" class="btn-sm" data-text="resetBtn">Zurücksetzen</button>
         </div>
-      </div>
 
-      <div class="field">
-        <span class="label" data-text="tariffLabel">Tariff code</span>
-        <div class="tariff-grid" role="group">
-          <button type="button" class="seg-btn" data-tariff="A">
-            <strong data-text="tariffA">A · Single</strong>
-            <small data-text="tariffASub">No children</small>
-          </button>
-          <button type="button" class="seg-btn" data-tariff="B">
-            <strong data-text="tariffB">B · Married (1x)</strong>
-            <small data-text="tariffBSub">Sole earner</small>
-          </button>
-          <button type="button" class="seg-btn" data-tariff="C">
-            <strong data-text="tariffC">C · Married (2x)</strong>
-            <small data-text="tariffCSub">Dual earner</small>
-          </button>
-          <button type="button" class="seg-btn" data-tariff="H">
-            <strong data-text="tariffH">H · Single Parent</strong>
-            <small data-text="tariffHSub">With child(ren)</small>
-          </button>
+        <div class="preset-row" role="group" aria-label="Quick scenarios">
+          <button type="button" class="chip" data-preset="voluntaryRefund" data-text="presetVoluntary">Freiwillig (Rückerst.)</button>
+          <button type="button" class="chip" data-preset="exactThreshold120k" data-text="presetExact120k">Exakt CHF 120'000</button>
+          <button type="button" class="chip" data-preset="mandatoryNovBalance" data-text="presetMandatory">Pflicht-NOV (+2'000)</button>
+          <button type="button" class="chip" data-preset="partialYear6m" data-text="presetPartial6m">6 Monate (65'000)</button>
         </div>
-      </div>
 
-      <div class="inline-options">
-        <div class="field">
-          <span class="label" data-text="childrenLabel">Children</span>
-          <div class="pill-row" role="group">
-            <button type="button" class="pill-sm" data-children="0">0</button>
-            <button type="button" class="pill-sm" data-children="1">1</button>
-            <button type="button" class="pill-sm" data-children="2">2</button>
-            <button type="button" class="pill-sm" data-children="3">3+</button>
+        <div class="fields-grid">
+          <div class="field">
+            <label for="grossAnnualIncomeChf" data-text="lblGrossIncome">Bruttoeinkommen CH (CHF)</label>
+            <input id="grossAnnualIncomeChf" name="grossAnnualIncomeChf" type="text" inputmode="decimal" autocomplete="off" value="100000.00">
+            <small class="hint" data-text="hintGrossIncome">Quellensteuerpflichtiger Bruttolohn in der Schweiz (0–10'000'000 CHF, ohne Apostrophe).</small>
+          </div>
+          <div class="field">
+            <label for="monthsInCH" data-text="lblMonths">Monate in CH (1–12)</label>
+            <input id="monthsInCH" name="monthsInCH" type="text" inputmode="numeric" autocomplete="off" value="12">
+            <small class="hint" data-text="hintMonths">Bei unterjähriger Erwerbstätigkeit erfolgt Hochrechnung auf 12 Monate (QStV Art. 9).</small>
+          </div>
+          <div class="field">
+            <label for="withheldQuellensteuerChf" data-text="lblWithheld">Abgezogene Quellensteuer (CHF)</label>
+            <input id="withheldQuellensteuerChf" name="withheldQuellensteuerChf" type="text" inputmode="decimal" autocomplete="off" value="10000.00">
+            <small class="hint" data-text="hintWithheld">Gesamte vom Arbeitgeber im Steuerjahr einbehaltene Quellensteuer (Lohnausweis).</small>
+          </div>
+          <div class="field">
+            <label for="ordinaryAssessedTaxChf" data-text="lblOrdinary">Ordentliche Steuer NOV (CHF)</label>
+            <input id="ordinaryAssessedTaxChf" name="ordinaryAssessedTaxChf" type="text" inputmode="decimal" autocomplete="off" value="8500.00">
+            <small class="hint" data-text="hintOrdinary">Geschätzte oder veranlagte ordentliche Bundes-, Kantons- und Gemeindesteuer.</small>
+          </div>
+          <div class="field field-wide">
+            <label for="taxYear" data-text="lblTaxYear">Steuerjahr (Antragsfrist)</label>
+            <select id="taxYear" name="taxYear">
+              <option value="2026" data-text="year2026" selected>2026 (Frist 31.03.2027)</option>
+              <option value="2025" data-text="year2025">2025 (Frist 31.03.2026)</option>
+            </select>
+            <small class="hint" data-text="hintTaxYear">Antrag auf freiwillige NOV muss bis 31. März des Folgejahres eingereicht werden (Verwirkungsfrist).</small>
           </div>
         </div>
-        <div class="field">
-          <span class="label" data-text="churchLabel">Church tax</span>
-          <div class="pill-row" role="group">
-            <button type="button" class="pill-sm pill-wide" data-church="false" data-text="churchNo">N · None</button>
-            <button type="button" class="pill-sm pill-wide" data-church="true" data-text="churchYes">Y · Member</button>
+
+        <div class="storage-bar">
+          <label class="toggle-label">
+            <input id="saveToggle" type="checkbox">
+            <span data-text="saveToggle">In diesem Browser speichern</span>
+          </label>
+          <div class="clear-controls">
+            <button id="clearSavedBtn" type="button" class="btn-sm" hidden data-text="clearSaved">Gespeicherte Daten löschen</button>
+            <button id="confirmClearBtn" type="button" class="btn-sm btn-danger" hidden data-text="confirmClear">Löschen bestätigen?</button>
+            <button id="cancelClearBtn" type="button" class="btn-sm" hidden data-text="cancelBtn">Abbrechen</button>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="num-grid">
-        <div class="field">
-          <label for="grossInput" class="label" data-text="grossLabel">Gross salary in CH (CHF)</label>
-          <div class="stepper">
-            <button id="grossDown" type="button" aria-label="-5000">−5k</button>
-            <input id="grossInput" type="number" inputmode="numeric" min="12000" max="500000" step="1000" value="96000">
-            <button id="grossUp" type="button" aria-label="+5000">+5k</button>
-          </div>
-          <input id="grossRange" type="range" min="24000" max="240000" step="1000" value="96000" aria-label="Gross salary slider">
-          <small id="grossEquiv" class="muted num"></small>
-        </div>
-
-        <div class="field">
-          <span class="label" data-text="monthsLabel">Months in CH</span>
-          <div class="pill-row months-row" role="group">
-            <button type="button" class="pill-sm pill-wide" data-months="12">12</button>
-            <button type="button" class="pill-sm pill-wide" data-months="9">9</button>
-            <button type="button" class="pill-sm pill-wide" data-months="6">6</button>
-            <button type="button" class="pill-sm pill-wide" data-months="3">3</button>
+      <section class="panel results-panel" aria-labelledby="resultsHeading">
+        <div class="section-head">
+          <h2 id="resultsHeading" data-text="resultsHeading">NOV-Prüfung &amp; Steuerabrechnung</h2>
+          <div class="action-row">
+            <button id="copyBtn" type="button" class="btn-sm" data-text="copyBtn">Kopieren</button>
+            <button id="csvBtn" type="button" class="btn-sm" data-text="csvBtn">CSV-Export</button>
+            <button id="shareBtn" type="button" class="btn-sm" data-text="shareBtn">Teilen</button>
+            <button id="printBtn" type="button" class="btn-sm" data-text="printBtn">A4 drucken</button>
           </div>
         </div>
-      </div>
-    </section>
 
-    <section class="card chart-card">
-      <div class="chart-head">
-        <h2 class="chart-title" data-text="chartTitle">6-Canton Comparison</h2>
-        <span id="chartSubtitle" class="muted num">Sorted lowest to highest (A0N)</span>
-      </div>
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
 
-      <div class="svg-wrap">
-        <svg id="cantonSvg" viewBox="0 0 640 232" role="img" aria-label="Canton Quellensteuer comparison chart"></svg>
-      </div>
-
-      <div class="breakdown-grid">
-        <div class="bd-cell">
-          <span data-text="bdAnnualized">Annualized gross</span>
-          <strong id="bdAnnualized" class="num" dir="ltr">CHF 0</strong>
+        <div class="kpi-grid">
+          <div class="kpi kpi-primary">
+            <span id="kpiDiffLabel" class="kpi-label" data-text="kpiDiff">NOV-Abrechnung (Saldo)</span>
+            <strong id="kpiDiffVal" class="kpi-value">-CHF 1'500.00</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiAnnualized">Hochgerechnetes Brutto</span>
+            <strong id="kpiAnnualizedVal" class="kpi-value">CHF 100'000.00</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiNovStatus">Pflicht-NOV (&gt; 120'000)</span>
+            <strong id="kpiNovStatusVal" class="kpi-value">Freiwillig</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiDeadline">Frist freiwillige NOV</span>
+            <strong id="kpiDeadlineVal" class="kpi-value">31.03.2027</strong>
+          </div>
         </div>
-        <div class="bd-cell">
-          <span id="bdLowestLabel" data-text="bdLowest">Lowest (ZG)</span>
-          <strong id="bdLowest" class="num accent-text" dir="ltr">CHF 0</strong>
-        </div>
-        <div class="bd-cell">
-          <span data-text="bdDeltaSelected">Save vs lowest</span>
-          <strong id="bdDelta" class="num" dir="ltr">CHF 0</strong>
-        </div>
-      </div>
 
-      <div class="action-row">
-        <button id="shareBtn" type="button" class="btn-secondary">
-          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>
-          <span data-text="shareBtn">Share result</span>
-        </button>
-        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
-      </div>
-      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+        <div class="breakdown-block">
+          <h3 data-text="breakdownHeading">Gesetzliche Berechnungsdetails (DBG Art. 89 / StHG Art. 33a / QStV Art. 9)</h3>
+          <dl class="kv-list">
+            <div><dt data-text="rowAnnualized">Hochgerechnetes Jahresbrutto (QStV Art. 9)</dt><dd id="rowAnnualizedVal">—</dd></div>
+            <div><dt data-text="rowThreshold">Gesetzliche Pflichtgrenze (DBG Art. 89)</dt><dd id="rowThresholdVal">&gt; CHF 120'000.00</dd></div>
+            <div><dt data-text="rowHeadroom">Abstand zur 120'000-CHF-Grenze</dt><dd id="rowHeadroomVal">—</dd></div>
+            <div><dt data-text="rowMandatory">NOV-Veranlagungspflicht</dt><dd id="rowMandatoryVal">—</dd></div>
+            <div><dt data-text="rowDeadline">Verwirkungsfrist freiwillige NOV</dt><dd id="rowDeadlineVal">—</dd></div>
+            <div><dt data-text="rowWithheld">Abgezogene Quellensteuer (eff. Satz)</dt><dd id="rowWithheldVal">—</dd></div>
+            <div><dt data-text="rowOrdinary">Ordentliche Steuer NOV (eff. Satz)</dt><dd id="rowOrdinaryVal">—</dd></div>
+            <div><dt data-text="rowRefund">Geschätzte Rückerstattung</dt><dd id="rowRefundVal">—</dd></div>
+            <div><dt data-text="rowBalanceDue">Geschätzte Nachzahlung</dt><dd id="rowBalanceDueVal">—</dd></div>
+            <div><dt data-text="rowNetDiff">NOV-Differenz (Ordentlich − Quellensteuer)</dt><dd id="rowNetDiffVal">—</dd></div>
+          </dl>
+        </div>
+
+        <p id="toastStatus" class="toast-status" role="status" aria-live="polite"></p>
+        <div id="manualCopyBox" class="manual-copy-box" hidden>
+          <div class="section-head">
+            <label for="manualCopyArea" data-text="manualCopyLabel">Zwischenablage blockiert — Text unten markieren und kopieren:</label>
+            <button id="closeManualCopyBtn" type="button" class="btn-sm" data-text="close">Schließen</button>
+          </div>
+          <textarea id="manualCopyArea" readonly rows="4"></textarea>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel sources-panel" aria-labelledby="sourcesHeading">
+      <h2 id="sourcesHeading" data-text="sourcesHeading">Rechtsgrundlagen (2026) &amp; Grenzen</h2>
+      <p class="caveat" data-text="caveatText"></p>
+      <ul class="source-list">
+        <li><a href="https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html" target="_blank" rel="noopener noreferrer">Eidgenössische Steuerverwaltung (ESTV) — Quellensteuer &amp; Nachträgliche Ordentliche Veranlagung (NOV &gt; CHF 120'000, Frist 31. März)</a></li>
+        <li><a href="https://www.zh.ch/de/steuern-finanzen/steuern/quellensteuer/nachtraegliche-ordentliche-veranlagung.html" target="_blank" rel="noopener noreferrer">Kantonales Steueramt Zürich — Nachträgliche Ordentliche Veranlagung (Pflicht-NOV &amp; Freiwillige NOV)</a></li>
+      </ul>
     </section>
   </main>
 
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
-      <button id="close" aria-label="Close">×</button>
-    </form>
-
-    <section class="help-section">
-      <h3 data-text="regionHeading">Applicable Country &amp; Official Basis (CH)</h3>
-      <p data-text="regionNotice"></p>
-    </section>
-
-    <section class="help-section">
-      <h3 data-text="tariffGuideHeading">Tariff Codes (A / B / C / H)</h3>
-      <p data-text="tariffGuideText"></p>
-    </section>
-
-    <section class="help-section">
-      <h3 data-text="novGuideHeading">CHF 120,000 Mandatory NOV &amp; March 31 Deadline</h3>
-      <p data-text="novGuideText"></p>
-    </section>
-
+  <dialog id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="dialog-head">
+      <h2 id="aboutTitle" data-text="about">Info</h2>
+      <button id="closeAboutBtn" type="button" class="btn-sm" data-text="close">Schließen</button>
+    </div>
+    <p data-text="aboutBody"></p>
+    <p class="meta-line">Rule Set: <code>ch-quellensteuer-nov-2026</code> · <span id="activeVersion">v003</span> · <a href="./LICENSE" dir="ltr">MIT License</a> · <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">webApps</a></p>
     <!-- web:install -->
-    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
-    <p data-text="browserUpdates"></p>
-    <span id="updateStatus" role="status"></span>
-    <a id="offline" href="./offline.html" download="ch-quellensteuer.html">
-      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
-    </a>
-    <p data-text="downloadHelp"></p>
-    <details id="versions">
-      <summary data-text="pastTitle">Version history</summary>
-      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
-      <p data-text="pastHint"></p>
-      <p id="versionNotice" role="status" hidden></p>
-      <ul id="pastVersions"></ul>
-      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
-    </details>
-    <h3>iPhone / iPad</h3>
-    <p data-text="installApple"></p>
-    <h3>Android</h3>
-    <p data-text="installAndroid"></p>
+    <div class="update-row">
+      <span data-text="browserUpdates">Automatische Online-Updates</span>
+      <button id="update" type="button" class="btn-sm" hidden data-text="checkUpdate">Nach Updates suchen</button>
+      <span id="updateStatus" role="status" aria-live="polite"></span>
+    </div>
+    <div id="versions" hidden>
+      <p id="versionNotice"></p>
+      <div id="pastVersions"></div>
+      <button id="allVersions" type="button" class="btn-sm" hidden></button>
+    </div>
     <!-- /web:install -->
-
-    <footer>
-      <p data-text="author"></p>
-      <div class="footer-links">
-        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ch-quellensteuer&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
-        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-      </div>
-    </footer>
   </dialog>
-
-  <div id="toast" popover="manual" role="status" aria-live="polite">
-    <span id="toastText"></span>
-    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
-  </div>
 </body>
 </html>

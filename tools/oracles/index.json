@@ -1,0 +1,1194 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "ch-quellensteuer",
+  "r230Probes": {
+    "amount": {
+      "digits": 2,
+      "decimal": ".",
+      "group": "'",
+      "allowGrouping": false,
+      "allowSpaceGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "grouped": [
+        "120'000.00",
+        null
+      ],
+      "min": "0",
+      "max": "1000000000",
+      "extra": [
+        [
+          "0",
+          0
+        ],
+        [
+          "120000",
+          12000000
+        ],
+        [
+          "120000.00",
+          12000000
+        ],
+        [
+          "120000.01",
+          12000001
+        ],
+        [
+          "-1.00",
+          null
+        ],
+        [
+          "100000.123",
+          null
+        ]
+      ],
+      "basis": "CH-CHF-INCOME: Strict non-negative CHF parser (0.00..10000000.00, 2 decimal places / Rappen, ungrouped, unsigned)"
+    },
+    "fields": {
+      "grossAnnualIncomeChfField": {
+        "field": "grossAnnualIncomeChf",
+        "outputId": "annualizedGrossChf",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "120000.00",
+          12000000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1.00",
+            null
+          ],
+          [
+            "10000000.01",
+            null
+          ],
+          [
+            "120'000.00",
+            null
+          ],
+          [
+            "100000.123",
+            null
+          ]
+        ],
+        "basis": "Gross employment income in CHF (0.00..10000000.00, ungrouped, <=2dp)"
+      },
+      "monthsInCHField": {
+        "field": "monthsInCH",
+        "outputId": "annualizedGrossChf",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "6",
+          20000000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "0",
+            null
+          ],
+          [
+            "13",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "6.5",
+            null
+          ]
+        ],
+        "basis": "Months employed in Switzerland (integer 1..12)"
+      },
+      "withheldQuellensteuerChfField": {
+        "field": "withheldQuellensteuerChf",
+        "outputId": "novDifferenceChf",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "12000.00",
+          -350000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-0.01",
+            null
+          ],
+          [
+            "5000000.01",
+            null
+          ],
+          [
+            "10'000.00",
+            null
+          ],
+          [
+            "10000.123",
+            null
+          ]
+        ],
+        "basis": "Withheld Quellensteuer in CHF (0.00..5000000.00, ungrouped, <=2dp)"
+      },
+      "ordinaryAssessedTaxChfField": {
+        "field": "ordinaryAssessedTaxChf",
+        "outputId": "novDifferenceChf",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "11500.00",
+          150000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-0.01",
+            null
+          ],
+          [
+            "5000000.01",
+            null
+          ],
+          [
+            "8'500.00",
+            null
+          ],
+          [
+            "8500.123",
+            null
+          ]
+        ],
+        "basis": "Ordinary assessed tax under NOV in CHF (0.00..5000000.00, ungrouped, <=2dp)"
+      },
+      "taxYearField": {
+        "field": "taxYear",
+        "outputId": "voluntaryDeadlineYear",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "2025",
+          2026
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "2024",
+            null
+          ],
+          [
+            "2027",
+            null
+          ],
+          [
+            "abc",
+            null
+          ]
+        ],
+        "basis": "Tax year enum (2026 / 2025)"
+      }
+    },
+    "boundaries": {
+      "novThresholdCliff": {
+        "field": "grossAnnualIncomeChf",
+        "outputId": "mandatoryNov",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          "119999.99",
+          false
+        ],
+        "at": [
+          "120000.00",
+          false
+        ],
+        "after": [
+          "120000.01",
+          true
+        ],
+        "basis": "DBG Art. 89 / StHG Art. 33a strict > CHF 120,000.00: CHF 120,000.00 exact is NOT mandatory (false); CHF 120,000.01 IS mandatory (true)"
+      },
+      "novRefundToDueCliff": {
+        "field": "ordinaryAssessedTaxChf",
+        "outputId": "novDifferenceChf",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          "9999.99",
+          -1
+        ],
+        "at": [
+          "10000.00",
+          0
+        ],
+        "after": [
+          "10000.01",
+          1
+        ],
+        "basis": "NOV settlement sign transition at ordinary == withheld (CHF 10,000.00): -0.01 refund, 0.00 settled, +0.01 balance due"
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "O01",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "100000.00",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "10000.00",
+        "ordinaryAssessedTaxChf": "8500.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 10000000,
+        "mandatoryNov": false,
+        "novHeadroomChf": 2000000,
+        "novDifferenceChf": -150000,
+        "refundAmountChf": 150000,
+        "balanceDueChf": 0,
+        "effectiveWithheldRateBps": 1000,
+        "effectiveOrdinaryRateBps": 850,
+        "voluntaryDeadlineYear": 2027
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "Default & LAW-SPEC Case 4: Gross 100,000, Withheld 10,000 vs Ordinary 8,500 -> Voluntary NOV, -1,500 refund — 100000<=120000 voluntary; 8500-10000=-1500 refund; 10%/8.5%"
+      ]
+    },
+    {
+      "id": "O02",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "120000.00",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "13440.00",
+        "ordinaryAssessedTaxChf": "12000.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 12000000,
+        "mandatoryNov": false,
+        "novHeadroomChf": 0,
+        "novDifferenceChf": -144000,
+        "refundAmountChf": 144000,
+        "balanceDueChf": 0,
+        "effectiveWithheldRateBps": 1120,
+        "effectiveOrdinaryRateBps": 1000,
+        "voluntaryDeadlineYear": 2027
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 1 (T1-URGENT FIX): Gross CHF 120,000.00 exact -> NOT mandatory NOV (strict > 120,000) — DBG Art. 89 strict > 120000: 120000 exact -> mandatoryNov=false, headroom=0"
+      ]
+    },
+    {
+      "id": "O03",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "120001.00",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "13440.00",
+        "ordinaryAssessedTaxChf": "13440.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 12000100,
+        "mandatoryNov": true,
+        "novHeadroomChf": -100,
+        "novDifferenceChf": 0,
+        "refundAmountChf": 0,
+        "balanceDueChf": 0
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 2: Gross CHF 120,001.00 > CHF 120,000 -> mandatory NOV triggered — 120001 > 120000 -> mandatoryNov=true, headroom=-1.00"
+      ]
+    },
+    {
+      "id": "O04",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "90000.00",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "9000.00",
+        "ordinaryAssessedTaxChf": "7800.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 9000000,
+        "mandatoryNov": false,
+        "novHeadroomChf": 3000000,
+        "novDifferenceChf": -120000,
+        "refundAmountChf": 120000,
+        "balanceDueChf": 0,
+        "voluntaryDeadlineYear": 2027
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 3: Gross CHF 90,000 -> voluntary NOV, deadline 2027-03-31 — 90000 <= 120000 -> voluntary NOV, deadline 2027-03-31, refund 1200"
+      ]
+    },
+    {
+      "id": "O05",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "150000.00",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "18000.00",
+        "ordinaryAssessedTaxChf": "20000.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 15000000,
+        "mandatoryNov": true,
+        "novHeadroomChf": -3000000,
+        "novDifferenceChf": 200000,
+        "refundAmountChf": 0,
+        "balanceDueChf": 200000,
+        "effectiveWithheldRateBps": 1200,
+        "effectiveOrdinaryRateBps": 1333
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 5: Withheld CHF 18,000 vs Ordinary CHF 20,000 -> balance due +CHF 2,000.00 — 150000>120000 mandatory; 20000-18000=+2000 due; 20000/150000=13.333%->1333bps"
+      ]
+    },
+    {
+      "id": "O06",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "119999.99",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "10000.00",
+        "ordinaryAssessedTaxChf": "8500.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 11999999,
+        "mandatoryNov": false,
+        "novHeadroomChf": 1
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "RAPPEN CLIFF: Gross CHF 119,999.99 -> mandatoryNov=false, headroom=+0.01 — 119999.99 <= 120000 -> false, headroom 1 Rappen"
+      ]
+    },
+    {
+      "id": "O07",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "120000.01",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "10000.00",
+        "ordinaryAssessedTaxChf": "8500.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 12000001,
+        "mandatoryNov": true,
+        "novHeadroomChf": -1
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "RAPPEN CLIFF: Gross CHF 120,000.01 -> mandatoryNov=true, headroom=-0.01 — 120000.01 > 120000 -> true, headroom -1 Rappen"
+      ]
+    },
+    {
+      "id": "O08",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "60000.00",
+        "monthsInCH": "6",
+        "withheldQuellensteuerChf": "6000.00",
+        "ordinaryAssessedTaxChf": "5400.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 12000000,
+        "mandatoryNov": false,
+        "novHeadroomChf": 0,
+        "novDifferenceChf": -60000,
+        "refundAmountChf": 60000,
+        "balanceDueChf": 0
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "PARTIAL YEAR 6m CLIFF: 6m CHF 60,000.00 -> annualized CHF 120,000.00 exact -> NOT mandatory — 60000*12/6=120000 exact -> mandatoryNov=false"
+      ]
+    },
+    {
+      "id": "O09",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "60000.01",
+        "monthsInCH": "6",
+        "withheldQuellensteuerChf": "6000.00",
+        "ordinaryAssessedTaxChf": "6500.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 12000002,
+        "mandatoryNov": true,
+        "novHeadroomChf": -2,
+        "novDifferenceChf": 50000,
+        "refundAmountChf": 0,
+        "balanceDueChf": 50000
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "PARTIAL YEAR 6m CLIFF: 6m CHF 60,000.01 -> annualized CHF 120,000.02 -> mandatory NOV — 60000.01*12/6=120000.02 > 120000 -> mandatoryNov=true"
+      ]
+    },
+    {
+      "id": "O10",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "65000.00",
+        "monthsInCH": "6",
+        "withheldQuellensteuerChf": "7200.00",
+        "ordinaryAssessedTaxChf": "6500.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 13000000,
+        "mandatoryNov": true,
+        "novHeadroomChf": -1000000,
+        "novDifferenceChf": -70000,
+        "refundAmountChf": 70000,
+        "balanceDueChf": 0,
+        "effectiveWithheldRateBps": 1108,
+        "effectiveOrdinaryRateBps": 1000
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "PARTIAL YEAR 6m preset: 6m CHF 65,000 -> annualized CHF 130,000 -> mandatory NOV, -700 refund — 65000*2=130000; 7200/65000=11.0769%->1108bps; 6500-7200=-700"
+      ]
+    },
+    {
+      "id": "O11",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "10000.00",
+        "monthsInCH": "1",
+        "withheldQuellensteuerChf": "1000.00",
+        "ordinaryAssessedTaxChf": "900.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 12000000,
+        "mandatoryNov": false,
+        "novHeadroomChf": 0,
+        "novDifferenceChf": -10000,
+        "refundAmountChf": 10000,
+        "balanceDueChf": 0
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "PARTIAL YEAR 1m CLIFF: 1m CHF 10,000.00 -> annualized CHF 120,000.00 exact -> NOT mandatory — 10000*12/1=120000 exact -> false"
+      ]
+    },
+    {
+      "id": "O12",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "10000.01",
+        "monthsInCH": "1",
+        "withheldQuellensteuerChf": "1000.00",
+        "ordinaryAssessedTaxChf": "1100.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 12000012,
+        "mandatoryNov": true,
+        "novHeadroomChf": -12,
+        "novDifferenceChf": 10000,
+        "refundAmountChf": 0,
+        "balanceDueChf": 10000
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "PARTIAL YEAR 1m CLIFF: 1m CHF 10,000.01 -> annualized CHF 120,000.12 -> mandatory NOV — 10000.01*12=120000.12 -> true"
+      ]
+    },
+    {
+      "id": "O13",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "25000.00",
+        "monthsInCH": "3",
+        "withheldQuellensteuerChf": "2500.00",
+        "ordinaryAssessedTaxChf": "2000.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 10000000,
+        "mandatoryNov": false,
+        "novHeadroomChf": 2000000,
+        "novDifferenceChf": -50000,
+        "refundAmountChf": 50000,
+        "balanceDueChf": 0
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "PARTIAL YEAR 3m: 3m CHF 25,000 -> annualized CHF 100,000 -> voluntary NOV — 25000*12/3=100000 -> voluntary"
+      ]
+    },
+    {
+      "id": "O14",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "90000.00",
+        "monthsInCH": "9",
+        "withheldQuellensteuerChf": "9000.00",
+        "ordinaryAssessedTaxChf": "9000.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 12000000,
+        "mandatoryNov": false,
+        "novHeadroomChf": 0,
+        "novDifferenceChf": 0,
+        "refundAmountChf": 0,
+        "balanceDueChf": 0
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "PARTIAL YEAR 9m: 9m CHF 90,000 -> annualized CHF 120,000 exact -> NOT mandatory — 90000*12/9=120000 exact -> false"
+      ]
+    },
+    {
+      "id": "O15",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "90000.75",
+        "monthsInCH": "9",
+        "withheldQuellensteuerChf": "10000.00",
+        "ordinaryAssessedTaxChf": "8500.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 12000100,
+        "mandatoryNov": true,
+        "novHeadroomChf": -100
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "PARTIAL YEAR 9m: 9m CHF 90,000.75 -> annualized CHF 120,001.00 -> mandatory NOV — 90000.75*12/9=120001.00 -> true"
+      ]
+    },
+    {
+      "id": "O16",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "70000.00",
+        "monthsInCH": "7",
+        "withheldQuellensteuerChf": "10000.00",
+        "ordinaryAssessedTaxChf": "8500.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 12000000,
+        "mandatoryNov": false,
+        "novHeadroomChf": 0
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "PARTIAL YEAR 7m HALF_UP: 7m CHF 70,000.00 -> annualized CHF 120,000.00 exact -> NOT mandatory — 70000*12/7=120000.00 exact -> false"
+      ]
+    },
+    {
+      "id": "O17",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "50000.00",
+        "monthsInCH": "7",
+        "withheldQuellensteuerChf": "4500.00",
+        "ordinaryAssessedTaxChf": "4000.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 8571429,
+        "mandatoryNov": false,
+        "novHeadroomChf": 3428571,
+        "novDifferenceChf": -50000,
+        "effectiveWithheldRateBps": 900,
+        "effectiveOrdinaryRateBps": 800
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "PARTIAL YEAR 7m HALF_UP rounding: 7m CHF 50,000.00 -> annualized CHF 85,714.29 — 50000*12/7=85714.2857->85714.29"
+      ]
+    },
+    {
+      "id": "O18",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "110000.00",
+        "monthsInCH": "11",
+        "withheldQuellensteuerChf": "10000.00",
+        "ordinaryAssessedTaxChf": "8500.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 12000000,
+        "mandatoryNov": false,
+        "novHeadroomChf": 0
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "PARTIAL YEAR 11m HALF_UP rounding: 11m CHF 110,000.00 -> annualized CHF 120,000.00 exact -> false — 110000*12/11=120000 exact -> false"
+      ]
+    },
+    {
+      "id": "O19",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "110000.01",
+        "monthsInCH": "11",
+        "withheldQuellensteuerChf": "10000.00",
+        "ordinaryAssessedTaxChf": "8500.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 12000001,
+        "mandatoryNov": true,
+        "novHeadroomChf": -1
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "PARTIAL YEAR 11m: 11m CHF 110,000.01 -> annualized CHF 120,000.01 -> mandatory NOV — 110000.01*12/11=120000.0109->120000.01 -> true"
+      ]
+    },
+    {
+      "id": "O20",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "100000.00",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "12345.67",
+        "ordinaryAssessedTaxChf": "12345.67",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "novDifferenceChf": 0,
+        "refundAmountChf": 0,
+        "balanceDueChf": 0,
+        "effectiveWithheldRateBps": 1235,
+        "effectiveOrdinaryRateBps": 1235
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "SETTLEMENT EXACT ZERO: Withheld 12,345.67 vs Ordinary 12,345.67 -> CHF 0.00 — 12345.67 - 12345.67 = 0; 12345.67/100000 = 12.34567% -> 1235 bps"
+      ]
+    },
+    {
+      "id": "O21",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "100000.00",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "10000.00",
+        "ordinaryAssessedTaxChf": "9999.99",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "novDifferenceChf": -1,
+        "refundAmountChf": 1,
+        "balanceDueChf": 0
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "SETTLEMENT 1 RAPPEN REFUND: Withheld 10,000.00 vs Ordinary 9,999.99 -> -0.01 — 9999.99 - 10000.00 = -0.01"
+      ]
+    },
+    {
+      "id": "O22",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "100000.00",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "10000.00",
+        "ordinaryAssessedTaxChf": "10000.01",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "novDifferenceChf": 1,
+        "refundAmountChf": 0,
+        "balanceDueChf": 1
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "SETTLEMENT 1 RAPPEN DUE: Withheld 10,000.00 vs Ordinary 10,000.01 -> +0.01 — 10000.01 - 10000.00 = +0.01"
+      ]
+    },
+    {
+      "id": "O23",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "85000.00",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "7500.00",
+        "ordinaryAssessedTaxChf": "6200.00",
+        "taxYear": "2025"
+      },
+      "expected": {
+        "annualizedGrossChf": 8500000,
+        "mandatoryNov": false,
+        "novHeadroomChf": 3500000,
+        "novDifferenceChf": -130000,
+        "refundAmountChf": 130000,
+        "balanceDueChf": 0,
+        "voluntaryDeadlineYear": 2026
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "TAX YEAR 2025 -> Voluntary NOV deadline 2026-03-31 — Tax year 2025 -> deadline 2026-03-31; refund 1300"
+      ]
+    },
+    {
+      "id": "O24",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "130000.00",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "0.00",
+        "ordinaryAssessedTaxChf": "15000.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 13000000,
+        "mandatoryNov": true,
+        "novDifferenceChf": 1500000,
+        "refundAmountChf": 0,
+        "balanceDueChf": 1500000,
+        "effectiveWithheldRateBps": 0,
+        "effectiveOrdinaryRateBps": 1154
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "ZERO WITHHELD / FULL ORDINARY DUE: Withheld 0 vs Ordinary 15,000 -> +15,000 due — 15000-0=+15000; 15000/130000=11.538%->1154bps"
+      ]
+    },
+    {
+      "id": "O25",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "48000.00",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "4200.00",
+        "ordinaryAssessedTaxChf": "0.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 4800000,
+        "mandatoryNov": false,
+        "novDifferenceChf": -420000,
+        "refundAmountChf": 420000,
+        "balanceDueChf": 0,
+        "effectiveWithheldRateBps": 875,
+        "effectiveOrdinaryRateBps": 0
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "FULL REFUND (0 ORDINARY TAX): Withheld 4,200 vs Ordinary 0 -> -4,200 refund — 0-4200=-4200; 4200/48000=8.75%=875bps"
+      ]
+    },
+    {
+      "id": "O26",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "0.00",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "0.00",
+        "ordinaryAssessedTaxChf": "0.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 0,
+        "mandatoryNov": false,
+        "novHeadroomChf": 12000000,
+        "novDifferenceChf": 0,
+        "refundAmountChf": 0,
+        "balanceDueChf": 0,
+        "effectiveWithheldRateBps": 0,
+        "effectiveOrdinaryRateBps": 0
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "ZERO BOUNDARY: All zero CHF inputs -> all zeros, mandatoryNov=false, 0 bps — Zero gross guards division-by-zero cleanly -> 0 bps"
+      ]
+    },
+    {
+      "id": "O27",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "300000.00",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "40500.00",
+        "ordinaryAssessedTaxChf": "36000.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 30000000,
+        "mandatoryNov": true,
+        "novHeadroomChf": -18000000,
+        "novDifferenceChf": -450000,
+        "refundAmountChf": 450000,
+        "balanceDueChf": 0,
+        "effectiveWithheldRateBps": 1350,
+        "effectiveOrdinaryRateBps": 1200
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "HIGH INCOME ZUG EXECUTIVE: Gross 300,000, Withheld 40,500 vs Ordinary 36,000 -> mandatory, -4,500 refund — 300000>120000; 36000-40500=-4500; 13.50%/12.00%"
+      ]
+    },
+    {
+      "id": "O28",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "250000.00",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "52000.00",
+        "ordinaryAssessedTaxChf": "58750.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 25000000,
+        "mandatoryNov": true,
+        "novHeadroomChf": -13000000,
+        "novDifferenceChf": 675000,
+        "refundAmountChf": 0,
+        "balanceDueChf": 675000,
+        "effectiveWithheldRateBps": 2080,
+        "effectiveOrdinaryRateBps": 2350
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "HIGH INCOME GENEVA BALANCE DUE: Gross 250,000, Withheld 52,000 vs Ordinary 58,750 -> mandatory, +6,750 due — 250000>120000; 58750-52000=+6750; 20.80%/23.50%"
+      ]
+    },
+    {
+      "id": "O29",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "115000.00",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "12880.00",
+        "ordinaryAssessedTaxChf": "10925.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 11500000,
+        "mandatoryNov": false,
+        "novHeadroomChf": 500000,
+        "novDifferenceChf": -195500,
+        "refundAmountChf": 195500,
+        "balanceDueChf": 0,
+        "effectiveWithheldRateBps": 1120,
+        "effectiveOrdinaryRateBps": 950
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "PILLAR 3A DEDUCTION SCENARIO: Gross 115,000, Withheld 12,880 vs Ordinary 10,925 -> voluntary, -1,955 refund — 115000<=120000 voluntary; 10925-12880=-1955; 11.20%/9.50%"
+      ]
+    },
+    {
+      "id": "O30",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "10000000.00",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "2500000.00",
+        "ordinaryAssessedTaxChf": "2800000.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 1000000000,
+        "mandatoryNov": true,
+        "novHeadroomChf": -988000000,
+        "novDifferenceChf": 30000000,
+        "refundAmountChf": 0,
+        "balanceDueChf": 30000000,
+        "effectiveWithheldRateBps": 2500,
+        "effectiveOrdinaryRateBps": 2800
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "MAX INCOME BOUNDARY: Gross 10,000,000, Withheld 2,500,000 vs Ordinary 2,800,000 -> +300,000 due — Max 10M CHF income safely handled in BigInt Rappen"
+      ]
+    },
+    {
+      "id": "O31",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "84321.45",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "7654.32",
+        "ordinaryAssessedTaxChf": "6543.21",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 8432145,
+        "mandatoryNov": false,
+        "novHeadroomChf": 3567855,
+        "novDifferenceChf": -111111,
+        "refundAmountChf": 111111,
+        "balanceDueChf": 0,
+        "effectiveWithheldRateBps": 908,
+        "effectiveOrdinaryRateBps": 776
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "RAPPEN PRECISION: Gross 84,321.45, Withheld 7,654.32 vs Ordinary 6,543.21 -> -1,111.11 refund — 6543.21-7654.32=-1111.11; 7654.32/84321.45=9.0775%->908bps; 6543.21/84321.45=7.7598%->776bps"
+      ]
+    },
+    {
+      "id": "O32",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2021-01-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "120000.00",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "10000.00",
+        "ordinaryAssessedTaxChf": "8500.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 12000000,
+        "mandatoryNov": false,
+        "novHeadroomChf": 0,
+        "novDifferenceChf": -150000
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "WINDOW START 2021-01-01: DBG Art. 89 revision effective date (exact CHF 120,000 -> false) — Active on revision start date 2021-01-01"
+      ]
+    },
+    {
+      "id": "O33",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-01-01",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "100000.00",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "10000.00",
+        "ordinaryAssessedTaxChf": "8500.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 10000000,
+        "mandatoryNov": false,
+        "novDifferenceChf": -150000,
+        "voluntaryDeadlineYear": 2027
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "WINDOW 2026-01-01: Start of 2026 tax year (default scenario) — Active on 2026-01-01"
+      ]
+    },
+    {
+      "id": "O34",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-12-31",
+      "ruleVersion": "ch-quellensteuer-nov-2026",
+      "input": {
+        "grossAnnualIncomeChf": "120001.00",
+        "monthsInCH": "12",
+        "withheldQuellensteuerChf": "18000.00",
+        "ordinaryAssessedTaxChf": "20000.00",
+        "taxYear": "2026"
+      },
+      "expected": {
+        "annualizedGrossChf": 12000100,
+        "mandatoryNov": true,
+        "novHeadroomChf": -100,
+        "novDifferenceChf": 200000
+      },
+      "sourceRefs": [
+        "https://www.estv.admin.ch/estv/de/home/direkte-bundessteuer/fachinformationen-dbst/quellensteuer.html"
+      ],
+      "derivation": [
+        "WINDOW END 2026-12-31: End of 2026 active law window (CHF 120,001 -> true) — Active on 2026-12-31"
+      ]
+    }
+  ]
+}
