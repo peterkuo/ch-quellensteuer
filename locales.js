@@ -99,7 +99,8 @@ const messages = {
     clearCorruptOnly: 'Nur Speicher löschen',
     resetInputsToo: 'Speicher & Felder zurücksetzen',
     clearFailedNotice: 'Browser-Speicher konnte nicht gelöscht werden.',
-    retryClear: 'Erneut versuchen'
+    retryClear: 'Erneut versuchen',
+    shareApp: "Diese App teilen"
   },
   fr: {
     title: 'Impôt à la source & TOU Suisse (2026)',
@@ -199,7 +200,8 @@ const messages = {
     clearCorruptOnly: 'Effacer uniquement le stockage',
     resetInputsToo: 'Effacer et réinitialiser',
     clearFailedNotice: 'Impossible d’effacer le stockage du navigateur.',
-    retryClear: 'Réessayer'
+    retryClear: 'Réessayer',
+    shareApp: "Partager cette app"
   },
   it: {
     title: 'Imposta alla fonte & TOU Svizzera (2026)',
@@ -299,7 +301,8 @@ const messages = {
     clearCorruptOnly: 'Cancella solo archivio',
     resetInputsToo: 'Cancella e azzera campi',
     clearFailedNotice: 'Impossibile cancellare l’archivio del browser.',
-    retryClear: 'Riprova'
+    retryClear: 'Riprova',
+    shareApp: "Condividi questa app"
   },
   en: {
     title: 'Switzerland Quellensteuer & Mandatory NOV Calculator (2026)',
@@ -399,7 +402,8 @@ const messages = {
     clearCorruptOnly: 'Clear storage only',
     resetInputsToo: 'Clear & reset inputs',
     clearFailedNotice: 'Unable to clear browser storage.',
-    retryClear: 'Retry'
+    retryClear: 'Retry',
+    shareApp: "Share this app"
   },
   'zh-TW': {
     title: '瑞士預扣稅與 NOV 報稅門檻試算 (2026)',
@@ -499,7 +503,8 @@ const messages = {
     clearCorruptOnly: '僅清除儲存資料',
     resetInputsToo: '清除並重設欄位',
     clearFailedNotice: '無法清除瀏覽器儲存資料。',
-    retryClear: '重試'
+    retryClear: '重試',
+    shareApp: "分享這個 App"
   }
 };
 
